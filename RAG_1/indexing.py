@@ -2,10 +2,7 @@ from dotenv import load_dotenv
 from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_openai import OpenAIEmbeddings
 
-try:
-    from .file_reader import extract_paragraphs
-except ImportError:
-    from file_reader import extract_paragraphs
+from .file_reader import extract_paragraphs
 
 load_dotenv()
 

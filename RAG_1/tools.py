@@ -1,9 +1,6 @@
 from langchain_core.tools import tool
 
-try:
-    from .indexing import vectore_store
-except ImportError:
-    from indexing import vectore_store
+from .indexing import vectore_store
 
 last_retrieved_context = []
 
