@@ -29,4 +29,4 @@ with open("results1.jsonl", "w", encoding="utf-8") as file:
     for result in results:
         file.write(json.dumps(result) + "\n")
 
-print("\nDone! Results1 saved to results1.json")
+print("\nDone! Results1 saved to results1.jsonl")
