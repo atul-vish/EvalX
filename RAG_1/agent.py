@@ -1,11 +1,10 @@
+import tools as tl
+from prompts import system_agent_prompt
 from langchain_openai import ChatOpenAI
+from tools import collecting_info
 from langchain.agents import create_agent
-from langchain_core.messages import HumanMessage
-
-from . import tools as tl
-from .objects import Answer
-from .prompts import system_agent_prompt
-from .tools import collecting_info
+from langchain.messages import HumanMessage
+from objects import Answer
 
 llm = ChatOpenAI(model="gpt-4o", temperature=0)
 
@@ -30,3 +29,6 @@ def ask(question) -> dict:
         "answer": structured_response.answer,
         "context": structured_response.context,
     }
+
+
+print(ask("what is the diet of Penguins"))

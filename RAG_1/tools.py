@@ -1,15 +1,18 @@
-from langchain_core.tools import tool
-
-from .indexing import vectore_store
+from indexing import vectore_store
+from langchain.tools import tool
 
 last_retrieved_context = []
 
 
 @tool
 def collecting_info(query: str) -> str:
+    """
+    Search the PDF knowledge base and return relevant information
+    for the user's question
+    """
     global last_retrieved_context
 
-    docs = vectore_store.similarity_search(query, k=2)
+    docs = vectore_store.similarity_search(query, k=3)
 
     # save the Real retrieved chunks
     last_retrieved_context = [doc.page_content for doc in docs]

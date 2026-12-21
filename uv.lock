@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 
 [[package]]
@@ -193,6 +193,7 @@ dependencies = [
     { name = "langchain" },
     { name = "langchain-core" },
     { name = "langchain-openai" },
+    { name = "pydantic" },
     { name = "pymupdf" },
 ]
 
@@ -202,6 +203,7 @@ requires-dist = [
     { name = "langchain", specifier = ">=1.7.0" },
     { name = "langchain-core", specifier = ">=1.9.5" },
     { name = "langchain-openai", specifier = ">=1.8.10" },
+    { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pymupdf", specifier = ">=2.2" },
 ]
 

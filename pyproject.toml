@@ -12,6 +12,7 @@ dependencies = [
     "langchain>=1.7.0",
     "langchain-core>=1.9.5",
     "langchain-openai>=1.8.10",
+    "pydantic>=2.14.4",
     "pymupdf>=2.2",
 ]
 
