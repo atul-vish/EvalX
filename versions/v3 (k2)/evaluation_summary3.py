@@ -1,9 +1,9 @@
 import json
 from statistics import mean
 
-INPUT_FILE = "evaluated_results1.jsonl"
+INPUT_FILE = "evaluated_results3.jsonl"
 
-METRICS = ["answer_relevancy", "faithfulness", "context_relevancy", "correctness"]
+METRICS = ["answer_relevancy", "faithfulness", "contextual_relevancy", "correctness"]
 
 THRESHOLD = 0.7
 

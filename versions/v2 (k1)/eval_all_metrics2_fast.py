@@ -15,8 +15,8 @@ from deepeval.evaluate import CacheConfig, AsyncConfig, ErrorConfig
 # 1. CONFIGURATION
 # ==========================================
 
-INPUT_FILE = "results1.jsonl"
-OUTPUT_FILE = "evaluated_results1.jsonl"
+INPUT_FILE = "results2.jsonl"
+OUTPUT_FILE = "evaluated_results2.jsonl"
 
 THRESHOLD = 0.7
 
@@ -68,7 +68,6 @@ for i, result in enumerate(results, start=1):
 
 
 print(f"Prepared {len(questions_tests)} test cases.")
-
 
 # ==========================================
 # 4. INITIALIZE METRICS
@@ -127,7 +126,7 @@ evaluation_run = evaluate(
         run_async=False,
     ),
     error_config=ErrorConfig(
-        ignore_errors=True,
+        ignore_errors=False,
     ),
     cache_config=CacheConfig(
         use_cache=False,

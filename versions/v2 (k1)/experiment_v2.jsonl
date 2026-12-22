@@ -1,0 +1,40 @@
+{
+    "experiment": "experiment_v2_k1",
+    "retriever_k": 1,
+    "number_of_test_cases": 20,
+    "threshold": 0.7,
+    "results": {
+        "answer_relevancy": {
+            "average_score": 0.9875,
+            "evaluated": 20,
+            "passed": 20,
+            "failed": 0,
+            "unevaluated": 0,
+            "pass_rate": 100.0
+        },
+        "faithfulness": {
+            "average_score": 1.0,
+            "evaluated": 20,
+            "passed": 20,
+            "failed": 0,
+            "unevaluated": 0,
+            "pass_rate": 100.0
+        },
+        "contextual_relevancy": {
+            "average_score": 0.8,
+            "evaluated": 20,
+            "passed": 13,
+            "failed": 7,
+            "unevaluated": 0,
+            "pass_rate": 65.0
+        },
+        "correctness": {
+            "average_score": 0.9047,
+            "evaluated": 20,
+            "passed": 19,
+            "failed": 1,
+            "unevaluated": 0,
+            "pass_rate": 95.0
+        }
+    }
+}
