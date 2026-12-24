@@ -14,7 +14,12 @@ from evalx.config import CONFIG_NAME, METRICS, THRESHOLD, load_project
 from evalx.report import metric_statistics
 from evalx.storage import partial_file
 
-PAGE = Path(__file__).resolve().parent / "web" / "index.html"
+ROOT = Path(__file__).resolve().parent
+PAGE = ROOT / "web" / "index.html"
+
+# Each evaluation page reads only its own system's folder.
+RAG_SYSTEM = ROOT / "RAG Eval System"
+AGENT_SYSTEM = ROOT / "AI Agent Eval System"
 
 
 def read_saved_rows(path):
@@ -146,9 +151,9 @@ def saved_versions(project, folder):
     return found
 
 
-def find_projects(root):
+def find_projects(rag_system):
     """Every folder in datasets/ with its own settings, however deep."""
-    return [load_project(p.parent) for p in sorted(root.glob(f"datasets/**/{CONFIG_NAME}"))]
+    return [load_project(p.parent) for p in sorted(rag_system.glob(f"datasets/**/{CONFIG_NAME}"))]
 
 
 def load_runs(project):
@@ -182,19 +187,29 @@ def load_runs(project):
     return runs
 
 
+def agent_datasets(agent_system):
+    """Folder names only: EvalX cannot score agents yet."""
+    return sorted(p.name for p in agent_system.glob("datasets/*") if p.is_dir())
+
+
 class Handler(BaseHTTPRequestHandler):
-    root = None
+    rag_system = agent_system = None
 
     def do_GET(self):
         path = self.path.split("?")[0]
         if path == "/":
             self.reply(200, "text/html; charset=utf-8", PAGE.read_bytes())
         elif path == "/api/runs":
-            runs = [r for p in find_projects(self.root) for r in load_runs(p)]
-            body = json.dumps({"runs": runs}, ensure_ascii=False)
-            self.reply(200, "application/json; charset=utf-8", body.encode())
+            runs = [r for p in find_projects(self.rag_system) for r in load_runs(p)]
+            self.reply_json({"runs": runs})
+        elif path == "/api/agent":
+            self.reply_json({"datasets": agent_datasets(self.agent_system)})
         else:
             self.reply(404, "text/plain; charset=utf-8", b"Not found")
+
+    def reply_json(self, data):
+        body = json.dumps(data, ensure_ascii=False).encode()
+        self.reply(200, "application/json; charset=utf-8", body)
 
     def reply(self, status, content_type, body):
         self.send_response(status)
@@ -208,9 +223,13 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def make_server(root, port):
+def make_server(rag_system, agent_system, port):
     # 127.0.0.1 keeps the page on this computer only.
-    handler = type("ProjectHandler", (Handler,), {"root": root})
+    handler = type(
+        "ProjectHandler",
+        (Handler,),
+        {"rag_system": rag_system, "agent_system": agent_system},
+    )
     return ThreadingHTTPServer(("127.0.0.1", port), handler)
 
 
@@ -219,7 +238,11 @@ def main():
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
 
-    server = make_server(PAGE.parent.parent, args.port)
+    for folder in (RAG_SYSTEM, AGENT_SYSTEM):
+        if not folder.is_dir():
+            parser.error(f"{folder} is missing. Was it moved or renamed?")
+
+    server = make_server(RAG_SYSTEM, AGENT_SYSTEM, args.port)
     print(f"EvalX is at http://localhost:{args.port}  (Ctrl+C to stop)")
     try:
         server.serve_forever()

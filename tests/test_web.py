@@ -123,14 +123,32 @@ def test_every_dataset_folder_is_found(tmp_path):
     assert [p.name for p in found] == ["company_policy", "penguin", "first_20_questions"]
 
 
-def test_server_only_gives_the_page_and_the_runs(project):
+def test_each_page_reads_only_its_own_system(tmp_path):
+    rag, agent = tmp_path / "RAG Eval System", tmp_path / "AI Agent Eval System"
+    for system, name in ((rag, "penguin"), (agent, "booking_agent")):
+        folder = system / "datasets" / name
+        folder.mkdir(parents=True)
+        (folder / "evalx.toml").write_text("[versions]\nv1 = { retriever_k = 3 }\n", "utf-8")
+
+    assert [p.name for p in evalx_web.find_projects(rag)] == ["penguin"]
+    assert evalx_web.agent_datasets(agent) == ["booking_agent"]
+
+
+def test_the_real_system_folders_are_connected():
+    found = [p.root.name for p in evalx_web.find_projects(evalx_web.RAG_SYSTEM)]
+    assert "penguin" in found
+    assert evalx_web.AGENT_SYSTEM.is_dir()
+
+
+def test_server_only_gives_the_page_and_the_results(project):
     (project.root / ".env").write_text("KEY=secret", "utf-8")
-    server = evalx_web.make_server(project.root, 0)
+    server = evalx_web.make_server(project.root, project.root, 0)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_port}"
     try:
         assert b"EvalX" in urllib.request.urlopen(base + "/").read()
         assert json.load(urllib.request.urlopen(base + "/api/runs")) == {"runs": []}
+        assert json.load(urllib.request.urlopen(base + "/api/agent")) == {"datasets": []}
         for path in ("/.env", "/../.env", "/evalx.toml"):
             with pytest.raises(urllib.error.HTTPError, match="404"):
                 urllib.request.urlopen(base + path)

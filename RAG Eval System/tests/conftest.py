@@ -25,7 +25,7 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 ROOT = Path(__file__).resolve().parent.parent
 PENGUIN = ROOT / "datasets" / "penguin"
 COMPANY = ROOT / "datasets" / "company_policy"
-sys.path[:0] = [str(ROOT), str(PENGUIN)]
+sys.path.insert(0, str(PENGUIN))
 
 MODEL_WRITTEN_CONTEXT = "CONTEXT THE MODEL WROTE ITSELF"
 

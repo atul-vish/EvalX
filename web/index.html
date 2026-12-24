@@ -219,6 +219,7 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
 <main class="wrap page" data-view="agent" hidden>
 <h1 tabindex="-1">Agent evaluation is planned</h1>
 <p>EvalX can only test RAG systems today. This page is a plan, and nothing here runs yet.</p>
+<p id="agent-source">Agent tests will live in the AI Agent Eval System folder.</p>
 <div class="plan">
 <div><h2>Task success</h2><p>Did the agent finish the job it was given?</p></div>
 <div><h2>Tool calls</h2><p>Did it pick the right tools and pass them the right values?</p></div>
@@ -619,7 +620,7 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
     var run = shown, title = $('rag-title'), note = $('rag-note'), body = $('rag-body');
     if (!run) {
       title.textContent = 'No results yet';
-      note.textContent = 'Run "uv run evalx all" in the dataset\'s folder, then reload this page.';
+      note.textContent = 'Run "uv run evalx all" in a dataset folder inside RAG Eval System/datasets, then reload this page.';
       body.replaceChildren();
       return;
     }
@@ -680,11 +681,17 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
   function load(url) {
     return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
   }
+  // Only the local server has this. Elsewhere the sentence in the page stays.
+  load('api/agent').then(function (data) {
+    $('agent-source').textContent = data.datasets.length
+      ? 'Found in AI Agent Eval System/datasets: ' + data.datasets.join(', ') + '. EvalX cannot score them yet.'
+      : 'This page reads the AI Agent Eval System folder. It has no datasets yet.';
+  }).catch(function () {});
   // The local server answers api/runs. The shared preview carries runs.json.
   load('api/runs').catch(function () { return load('runs.json'); }).then(function (data) {
     runs = data.runs;
     shown = runs[0] || null;
-    $('source').textContent = data.source || 'Reading results from your EvalX folder';
+    $('source').textContent = data.source || 'RAG results come from the RAG Eval System folder';
     var scene = runs.find(scoredAny);
     if (scene && window.showScores) {
       window.showScores(scene.versions.map(function (v) {

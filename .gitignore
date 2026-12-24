@@ -17,6 +17,6 @@ delete/
 *.partial.jsonl
 
 # Not published: the company policy dataset and the tests that need it
-datasets/company_policy/
-tests/test_company.py
-tests/test_metrics.py
+**/datasets/company_policy/
+**/tests/test_company.py
+**/tests/test_metrics.py

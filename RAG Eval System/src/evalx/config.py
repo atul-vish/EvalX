@@ -113,7 +113,7 @@ def load_project(start=None):
     else:
         raise EvalxError(
             f"No {CONFIG_NAME} in {start} or above it. "
-            "Run this from a dataset folder, such as datasets/penguin."
+            "Run this from a dataset folder, such as RAG Eval System/datasets/penguin."
         )
 
     try:

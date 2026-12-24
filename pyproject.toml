@@ -26,7 +26,12 @@ evalx = "evalx.cli:main"
 requires = ["uv_build>=0.13.6,<0.14.0"]
 build-backend = "uv_build"
 
+[tool.uv.build-backend]
+module-root = "RAG Eval System/src"
+
 [tool.pytest.ini_options]
-# delete/datasets/penguin/single_tests/ calls the paid OpenAI API as soon as it is imported.
-testpaths = ["tests"]
+# RAG Eval System/delete/datasets/penguin/single_tests/ calls the paid OpenAI API as soon as it is imported.
+testpaths = ["RAG Eval System/tests", "tests"]
+# So that tests/test_web.py finds evalx_web.py.
+pythonpath = ["."]
 asyncio_default_fixture_loop_scope = "function"

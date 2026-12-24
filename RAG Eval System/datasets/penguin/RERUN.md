@@ -4,7 +4,7 @@ The reports in `versions/` scored text the model wrote about its sources, not
 the text EvalX retrieved. They are kept for reference, but the V3 win they show
 is not reliable. `uv run evalx compare --old` still shows them.
 
-To make new reports, run this from `datasets/penguin`:
+To make new reports, run this from `RAG Eval System/datasets/penguin`:
 
 ```
 uv sync
@@ -14,7 +14,7 @@ uv run evalx all
 It says how many model calls are left and asks before making them. A full run of
 all three versions is about 1,700 Gemini calls: 264 for the answers and 1,452
 for the scores, plus a few embedding calls. At about 500 free calls a day that
-takes about 4 days. The company policies in `datasets/company_policy/` use the same daily limit.
+takes about 4 days. The company policies in `RAG Eval System/datasets/company_policy/` use the same daily limit.
 
 Every answer and score is saved as it is made. If the run stops, for example
 because the daily limit is used up, run the same command again the next day and
@@ -38,4 +38,4 @@ compared.
 
 `eval_runner.py`, `eval_all_metrics.py`, `save_experiment.py` and
 `compare_experiments.py` now just call `evalx`. The scripts of the
-old runs are in the `delete/` folder of EvalX. Do not use them for new ones.
+old runs are in the `delete/` folder of `RAG Eval System`. Do not use them for new ones.
