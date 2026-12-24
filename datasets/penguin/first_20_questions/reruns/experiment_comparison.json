@@ -1,0 +1,187 @@
+{
+    "generated_at": "2026-12-24T09:12:45.845053+00:00",
+    "experiments": {
+        "v1 (k3)": {
+            "experiment_id": null,
+            "retriever_k": 3,
+            "test_cases": 20,
+            "judge": "gemini-3.5-flash-lite"
+        },
+        "v2 (k1)": {
+            "experiment_id": null,
+            "retriever_k": 1,
+            "test_cases": 20,
+            "judge": "gemini-3.5-flash-lite"
+        },
+        "v3 (k2)": {
+            "experiment_id": null,
+            "retriever_k": 2,
+            "test_cases": 20,
+            "judge": "gemini-3.5-flash-lite"
+        }
+    },
+    "metrics": {
+        "answer_relevancy": {
+            "label": "Answer Relevancy",
+            "experiments": {
+                "v1 (k3)": {
+                    "average_score": 0.962,
+                    "pass_rate": 95.0,
+                    "evaluated": 20,
+                    "passed": 19,
+                    "failed": 1,
+                    "unevaluated": 0
+                },
+                "v2 (k1)": {
+                    "average_score": 0.935,
+                    "pass_rate": 90.0,
+                    "evaluated": 20,
+                    "passed": 18,
+                    "failed": 2,
+                    "unevaluated": 0
+                },
+                "v3 (k2)": {
+                    "average_score": 0.9778,
+                    "pass_rate": 95.0,
+                    "evaluated": 20,
+                    "passed": 19,
+                    "failed": 1,
+                    "unevaluated": 0
+                }
+            }
+        },
+        "faithfulness": {
+            "label": "Faithfulness",
+            "experiments": {
+                "v1 (k3)": {
+                    "average_score": 1.0,
+                    "pass_rate": 100.0,
+                    "evaluated": 20,
+                    "passed": 20,
+                    "failed": 0,
+                    "unevaluated": 0
+                },
+                "v2 (k1)": {
+                    "average_score": 1.0,
+                    "pass_rate": 100.0,
+                    "evaluated": 20,
+                    "passed": 20,
+                    "failed": 0,
+                    "unevaluated": 0
+                },
+                "v3 (k2)": {
+                    "average_score": 1.0,
+                    "pass_rate": 100.0,
+                    "evaluated": 20,
+                    "passed": 20,
+                    "failed": 0,
+                    "unevaluated": 0
+                }
+            }
+        },
+        "contextual_relevancy": {
+            "label": "Contextual Relevancy",
+            "experiments": {
+                "v1 (k3)": {
+                    "average_score": 0.392,
+                    "pass_rate": 0.0,
+                    "evaluated": 20,
+                    "passed": 0,
+                    "failed": 20,
+                    "unevaluated": 0
+                },
+                "v2 (k1)": {
+                    "average_score": 0.7408,
+                    "pass_rate": 55.0,
+                    "evaluated": 20,
+                    "passed": 11,
+                    "failed": 9,
+                    "unevaluated": 0
+                },
+                "v3 (k2)": {
+                    "average_score": 0.4758,
+                    "pass_rate": 15.0,
+                    "evaluated": 20,
+                    "passed": 3,
+                    "failed": 17,
+                    "unevaluated": 0
+                }
+            }
+        },
+        "correctness": {
+            "label": "Correctness",
+            "experiments": {
+                "v1 (k3)": {
+                    "average_score": 0.92,
+                    "pass_rate": 100.0,
+                    "evaluated": 20,
+                    "passed": 20,
+                    "failed": 0,
+                    "unevaluated": 0
+                },
+                "v2 (k1)": {
+                    "average_score": 0.935,
+                    "pass_rate": 95.0,
+                    "evaluated": 20,
+                    "passed": 19,
+                    "failed": 1,
+                    "unevaluated": 0
+                },
+                "v3 (k2)": {
+                    "average_score": 0.915,
+                    "pass_rate": 100.0,
+                    "evaluated": 20,
+                    "passed": 20,
+                    "failed": 0,
+                    "unevaluated": 0
+                }
+            }
+        }
+    },
+    "disqualified": {},
+    "best_experiments": {
+        "answer_relevancy": {
+            "experiment": "v3 (k2)",
+            "score": 0.9778
+        },
+        "faithfulness": {
+            "experiment": "v1 (k3)",
+            "score": 1.0
+        },
+        "contextual_relevancy": {
+            "experiment": "v2 (k1)",
+            "score": 0.7408
+        },
+        "correctness": {
+            "experiment": "v2 (k1)",
+            "score": 0.935
+        }
+    },
+    "overall_recommendation": {
+        "experiment": "v2 (k1)",
+        "retriever_k": 1,
+        "mean_metric_score": 0.9027,
+        "mean_pass_rate": 85.0,
+        "selection_score": 0.87635,
+        "selection_method": "0.5 * mean metric score + 0.5 * (mean pass rate / 100), all metrics weighted equally; ties go to the higher mean pass rate, then the smaller retriever K; experiments missing any metric are excluded",
+        "note": "This is a descriptive aggregate, not a statistically validated universal optimum."
+    },
+    "selection_scores": {
+        "v1 (k3)": {
+            "mean_metric_score": 0.8185,
+            "mean_pass_rate": 73.75,
+            "selection_score": 0.778
+        },
+        "v2 (k1)": {
+            "mean_metric_score": 0.9027,
+            "mean_pass_rate": 85.0,
+            "selection_score": 0.87635
+        },
+        "v3 (k2)": {
+            "mean_metric_score": 0.84215,
+            "mean_pass_rate": 77.5,
+            "selection_score": 0.808575
+        }
+    },
+    "missing_reports": []
+}

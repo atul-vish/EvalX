@@ -1,0 +1,12 @@
+# A record of the first penguin run, before the harder questions were added:
+# 20 questions, answered by GPT-4o in December 2026 and scored by Gemini.
+# To see it again, run `uv run evalx compare` in this folder. It is free.
+name = "Penguin PDF, first 20 questions (GPT-4o)"
+
+[judge]
+model = "gemini-3.5-flash-lite"
+
+[versions]
+v1 = { retriever_k = 3 }
+v2 = { retriever_k = 1 }
+v3 = { retriever_k = 2 }

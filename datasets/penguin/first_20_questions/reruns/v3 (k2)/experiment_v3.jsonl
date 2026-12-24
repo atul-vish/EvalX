@@ -1,0 +1,42 @@
+{
+    "experiment": "experiment_v3_k2",
+    "retriever_k": 2,
+    "number_of_test_cases": 20,
+    "judge": "gemini-3.5-flash-lite",
+    "threshold": 0.7,
+    "context_source": "retrieved_chunks",
+    "results": {
+        "answer_relevancy": {
+            "average_score": 0.9778,
+            "evaluated": 20,
+            "passed": 19,
+            "failed": 1,
+            "unevaluated": 0,
+            "pass_rate": 95.0
+        },
+        "faithfulness": {
+            "average_score": 1.0,
+            "evaluated": 20,
+            "passed": 20,
+            "failed": 0,
+            "unevaluated": 0,
+            "pass_rate": 100.0
+        },
+        "contextual_relevancy": {
+            "average_score": 0.4758,
+            "evaluated": 20,
+            "passed": 3,
+            "failed": 17,
+            "unevaluated": 0,
+            "pass_rate": 15.0
+        },
+        "correctness": {
+            "average_score": 0.915,
+            "evaluated": 20,
+            "passed": 20,
+            "failed": 0,
+            "unevaluated": 0,
+            "pass_rate": 100.0
+        }
+    }
+}

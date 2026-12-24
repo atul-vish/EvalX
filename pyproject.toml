@@ -1,7 +1,7 @@
 [project]
 name = "evalx"
 version = "0.1.0"
-description = "Add your description here"
+description = "Run, score, save and compare RAG configurations"
 readme = "README.md"
 authors = [
     { name = "Atul Vishwakarma", email = "atulvish39@gmail.com" }
@@ -10,16 +10,23 @@ requires-python = ">=3.12"
 dependencies = [
     "deepeval>=4.3.7",
     "dotenv>=0.9.9",
+    "google-genai>=3.12.0",
     "langchain>=1.7.0",
     "langchain-core>=1.9.5",
+    "langchain-google-genai>=4.6.1",
     "langchain-openai>=1.8.10",
     "pydantic>=2.14.4",
     "pymupdf>=2.2",
 ]
 
 [project.scripts]
-evalx = "evalx:main"
+evalx = "evalx.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+# delete/datasets/penguin/single_tests/ calls the paid OpenAI API as soon as it is imported.
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"

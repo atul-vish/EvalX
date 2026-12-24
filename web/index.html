@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EvalX</title>
+<meta name="claude:search" content="EvalX results app for comparing versions of a RAG system. A bright 3D scoring platform opens the page, followed by a results workspace with a recommended version, bars for faithfulness, relevancy and correctness, and a list of test questions with every score and answer. Also lists past runs and planned agent evaluation.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+/* Layout: nav on top; left column holds headline and the two choices, right column is a full-height 3D stage. One screen on desktop, stacked on phones. */
+:root{
+  --bg:#F4F9FF;
+  --ink:#0A1A33;
+  --muted:#3F5578;
+  --blue:#0B6BFF;
+  --sky:#4FB8FF;
+  --sun:#FFD23F;
+  --coral:#FF5A36;
+  --white:#FFFFFF;
+  --disp:'Bricolage Grotesque','Arial Black',sans-serif;
+  --body:Inter,system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);overflow-x:hidden}
+a{text-decoration:none}
+.app{position:relative;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--bg)}
+.sun{position:absolute;right:-180px;top:-200px;width:860px;height:860px;border-radius:50%;background:radial-gradient(circle,rgba(255,210,63,.6),rgba(255,210,63,0) 65%);pointer-events:none}
+.sky{position:absolute;left:-260px;bottom:-280px;width:780px;height:780px;border-radius:50%;background:radial-gradient(circle,rgba(79,184,255,.5),rgba(79,184,255,0) 65%);pointer-events:none}
+.wrap{position:relative;z-index:1;width:100%;max-width:1328px;margin:0 auto;box-sizing:border-box}
+header.wrap{padding:22px 0 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink)}
+.mark{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:conic-gradient(var(--blue) 0 50%,var(--coral) 0)}
+.mark i{display:block;width:12px;height:12px;border-radius:50%;background:var(--bg)}
+.brand b{font-family:var(--disp);font-size:30px;font-weight:800;letter-spacing:-.02em}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px;background:rgba(255,255,255,.8);border:1px solid rgba(10,26,51,.14);border-radius:999px}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;box-sizing:border-box;border-radius:999px;color:var(--ink);font-size:15px;font-weight:500;transition:background .18s ease}
+nav a:hover{background:rgba(10,26,51,.08)}
+nav a[aria-current]{background:var(--ink);color:var(--white);font-weight:600}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+main.wrap{flex:1 1 auto;display:flex;flex-wrap:wrap;align-items:stretch;gap:24px 40px;padding:20px 0 12px}
+.copy{flex:1 1 440px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--muted)}
+h1{margin:0;font-family:var(--disp);font-size:clamp(40px,5.2vw,72px);line-height:1;letter-spacing:-.03em;font-weight:800;text-wrap:balance}
+.lede{margin:0;max-width:520px;font-size:18px;line-height:1.5;color:var(--muted)}
+.choices{display:flex;flex-direction:column;gap:14px;margin-top:8px}
+.choice{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:96px;box-sizing:border-box;padding:18px 24px;border-radius:6px;transition:transform .22s ease,box-shadow .22s ease}
+.choice:hover,.choice:focus-visible{transform:translateY(-4px);box-shadow:0 28px 50px -28px rgba(10,26,51,.65)}
+.choice.rag{background:var(--blue);color:var(--white)}
+.choice.agent{background:var(--coral);color:var(--ink)}
+.choice small{display:block;font-family:var(--mono);font-size:11.5px;letter-spacing:.12em}
+.choice strong{display:block;margin:6px 0 4px;font-family:var(--disp);font-size:30px;line-height:1.05;letter-spacing:-.02em;font-weight:800}
+.choice span.sub{display:block;font-size:15px;line-height:1.4}
+.choice .arrow{flex:none;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;font-size:22px;transition:transform .22s ease}
+.choice.rag .arrow{background:var(--white);color:var(--ink)}
+.choice.agent .arrow{background:var(--ink);color:var(--white)}
+.choice:hover .arrow{transform:translateX(4px)}
+.stage{position:relative;flex:1.2 1 460px;min-width:0;min-height:420px}
+.stage::before{content:"";position:absolute;inset:6% 4%;border-radius:50%;background:radial-gradient(circle,rgba(255,210,63,.55) 0,rgba(79,184,255,.28) 48%,rgba(79,184,255,0) 70%);pointer-events:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.legend{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;z-index:2}
+.legend span{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(255,255,255,.88);border:1px solid rgba(10,26,51,.14);border-radius:999px;font-family:var(--mono);font-size:12px;color:var(--ink)}
+.legend i{display:block;width:10px;height:10px;border-radius:50%}
+.nogl #gl{display:none}
+.nogl .fallback{display:block}
+.fallback{display:none;position:absolute;left:50%;top:46%;width:min(60%,340px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:conic-gradient(var(--blue),var(--sky),var(--sun),var(--coral),var(--blue))}
+footer.wrap{padding:6px 0 22px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+@media (max-width:900px){
+  header.wrap{padding-top:16px;gap:10px}
+  nav{width:100%;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  nav a{flex:none;padding:0 16px;white-space:nowrap}
+  main.wrap{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:8px 0 8px}
+  .stage{order:-1;flex:0 0 auto;min-height:0;height:min(34vh,300px)}
+  .legend{display:none}
+  .copy{flex:0 0 auto;justify-content:flex-start;gap:10px}
+  h1{font-size:clamp(32px,9vw,46px)}
+  .lede{font-size:16px}
+  .choices{gap:10px;margin-top:4px}
+  .choice{min-height:80px;padding:14px 18px}
+  .choice strong{font-size:23px;margin:4px 0 2px}
+  .choice .arrow{width:44px;height:44px}
+  footer.wrap span:last-child{display:none}
+  footer.wrap{padding-bottom:14px}
+}
+@media (max-width:600px){
+  .lede{display:none}
+}
+@media (prefers-reduced-motion:reduce){.choice,.choice .arrow,nav a{transition:none}.choice:hover,.choice:hover .arrow{transform:none}}
+
+/* Results pages */
+.legend b{font-weight:500}
+main.page{display:block;padding:36px 0 56px}
+.page h1{font-size:clamp(34px,4.6vw,60px);max-width:18ch}
+.page h2{margin:56px 0 6px;font-family:var(--disp);font-size:30px;line-height:1.1;letter-spacing:-.02em;font-weight:800}
+.page p{max-width:66ch;margin:12px 0 0;font-size:17px;line-height:1.5;color:var(--muted)}
+.page p.warn{padding:14px 18px;border-radius:6px;background:var(--sun);color:var(--ink);font-weight:500}
+.verdict{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;margin-top:32px}
+.lead{padding:28px;border-radius:6px;background:var(--blue);color:var(--white);display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.lead.open{background:var(--ink)}
+.lead.dark-text{color:var(--ink)}
+.lead strong{display:block;font-family:var(--disp);font-size:clamp(56px,8vw,104px);line-height:.9;letter-spacing:-.04em;font-weight:800}
+.lead span{font-size:16px;line-height:1.5}
+.ranks{display:flex;flex-direction:column;justify-content:center;gap:20px;padding:28px;border-radius:6px;background:var(--white)}
+.rank{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;font-size:16px}
+.rank b{font-weight:600}
+.rank .n,.bar .n{font-variant-numeric:tabular-nums;font-weight:600}
+.track{position:relative;height:14px;border-radius:3px;background:#DCE8F6}
+.rank .track{grid-column:1/-1}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin-top:20px}
+.metric{padding:22px 24px 24px;border-radius:6px;background:var(--white)}
+.metric h3{margin:0 0 14px;font-size:18px;font-weight:600}
+.bar{display:grid;grid-template-columns:76px minmax(0,1fr) 44px 96px;align-items:center;gap:12px;min-height:34px;font-size:15px}
+.bar .track::after{content:"";position:absolute;top:-4px;bottom:-4px;left:var(--pass);width:2px;background:var(--ink)}
+.bar .p{white-space:nowrap;color:var(--muted)}
+.bar .p.bad{color:#B3260B;font-weight:600}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:16px 0}
+.tools label{font-size:15px;color:var(--muted)}
+select{min-height:44px;max-width:100%;padding:0 14px;border:1px solid rgba(10,26,51,.3);border-radius:6px;background:var(--white);color:var(--ink);font:500 16px var(--body)}
+select:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.qs{border-radius:6px;background:var(--white);overflow:hidden}
+.q+.q{border-top:1px solid #DCE8F6}
+.q summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 24px;min-height:56px;padding:12px 24px;cursor:pointer;list-style:none;font-size:16px;font-weight:500}
+.q summary::-webkit-details-marker{display:none}
+.q summary:hover{background:#EEF5FF}
+.marks{display:flex;flex-wrap:wrap;gap:6px}
+.marks span{padding:4px 10px;border-radius:4px;background:#DCE8F6;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.marks .bad{background:#FFD9CF;color:#7A1804}
+.detail{padding:4px 24px 24px}
+.detail p{font-size:16px;margin:0 0 16px}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px 28px}
+.answers h4{margin:0 0 8px;padding-top:10px;border-top:4px solid var(--c);font-size:16px}
+.answers dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin:0 0 12px;font-size:15px}
+.answers dt{color:var(--muted)}
+.answers dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.answers dd.bad{color:#B3260B}
+.answers ol{margin:8px 0 0;padding-left:20px;font-size:15px;line-height:1.5;color:var(--muted)}
+.run{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px 32px;margin-top:16px;padding:24px;border-radius:6px;background:var(--white)}
+.run h2{margin:0}
+.run p{margin-top:6px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border:0;border-radius:4px;background:var(--ink);color:var(--white);font:600 16px var(--body);cursor:pointer}
+.btn:hover{background:var(--blue)}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:2px;margin-top:32px;border-radius:6px;overflow:hidden}
+.plan div{padding:26px;background:var(--coral);color:var(--ink)}
+.plan h2{margin:0 0 8px;font-size:24px}
+.plan p{margin:0;color:var(--ink);font-size:16px}
+@media (max-width:900px){.verdict,.metrics{grid-template-columns:minmax(0,1fr)}main.page{padding-top:24px}}
+@media (max-width:600px){
+  .q summary{grid-template-columns:minmax(0,1fr);padding:12px 16px}
+  .detail{padding:4px 16px 20px}
+  .metric,.ranks,.lead{padding:20px 16px}
+  .bar{grid-template-columns:58px minmax(0,1fr) 36px 78px;gap:8px;font-size:14px}
+  .run{grid-template-columns:minmax(0,1fr)}
+}
+summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.sets{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.sets button{min-height:44px;padding:0 18px;border:1px solid rgba(10,26,51,.3);border-radius:6px;background:var(--white);color:var(--ink);font:500 15px var(--body);cursor:pointer}
+.sets button:hover{background:#EEF5FF}
+.sets button[aria-pressed=true]{background:var(--ink);color:var(--white)}
+.scroll{overflow-x:auto;margin-top:20px;border-radius:6px;background:var(--white)}
+.scroll table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.scroll th,.scroll td{padding:12px 18px;text-align:left;font-weight:500;white-space:nowrap}
+.scroll tbody th{white-space:normal;min-width:170px}
+.scroll thead th{font-weight:600}
+.scroll tbody tr{border-top:1px solid #DCE8F6}
+.scroll td.bad,.answers p.miss{color:#B3260B;font-weight:600}
+.answers p{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="sun"></div><div class="sky"></div>
+<header class="wrap">
+<a class="brand" href="#home" aria-label="EvalX home"><span class="mark"><i></i></span><b>EvalX</b></a>
+<nav aria-label="Main">
+<a href="#home">Home</a>
+<a href="#rag">RAG evaluation</a>
+<a href="#agent">Agent evaluation</a>
+<a href="#runs">Past runs</a>
+</nav>
+</header>
+
+<main class="wrap" data-view="home">
+<div class="copy">
+<div class="eyebrow">CHOOSE A SYSTEM</div>
+<h1>What do you want to evaluate?</h1>
+<p class="lede">Compare versions of your system on the same questions, and see which one to use.</p>
+<div class="choices">
+<a class="choice rag" href="#rag" data-focus="-1">
+<div><small>RAG SYSTEM</small><strong>Evaluate a RAG system</strong><span class="sub">Faithfulness, relevancy and correctness</span></div>
+<span class="arrow" aria-hidden="true">&rarr;</span>
+</a>
+<a class="choice agent" href="#agent" data-focus="1">
+<div><small>AI AGENT</small><strong>Evaluate an AI agent</strong><span class="sub">Planned: tool calls and task success</span></div>
+<span class="arrow" aria-hidden="true">&rarr;</span>
+</a>
+</div>
+</div>
+
+<div class="stage" id="stage" role="img" aria-label="A 3D scoring skyline: blue pillars for RAG metrics and coral pillars for agent metrics rise as a yellow scanner beam sweeps across the platform">
+<canvas id="gl"></canvas>
+<div class="fallback"></div>
+<div class="legend">
+<span><i style="background:var(--blue)"></i><b id="legend-rag">RAG metric scores</b></span>
+<span><i style="background:var(--coral)"></i>Agent metrics, planned</span>
+</div>
+</div>
+</main>
+
+<main class="wrap page" data-view="rag" hidden>
+<h1 id="rag-title" tabindex="-1">Loading results</h1>
+<p id="rag-note"></p>
+<div id="rag-body"></div>
+</main>
+
+<main class="wrap page" data-view="agent" hidden>
+<h1 tabindex="-1">Agent evaluation is planned</h1>
+<p>EvalX can only test RAG systems today. This page is a plan, and nothing here runs yet.</p>
+<div class="plan">
+<div><h2>Task success</h2><p>Did the agent finish the job it was given?</p></div>
+<div><h2>Tool calls</h2><p>Did it pick the right tools and pass them the right values?</p></div>
+<div><h2>Steps taken</h2><p>Did it get there without extra or repeated steps?</p></div>
+</div>
+</main>
+
+<main class="wrap page" data-view="runs" hidden>
+<h1 tabindex="-1">Past runs</h1>
+<div id="run-list"></div>
+</main>
+
+
+<footer class="wrap">
+<span>EvalX &middot; Evaluation for RAG systems and AI agents</span>
+<span id="source"></span>
+</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var cv = document.getElementById('gl');
+  var focus = 0;
+  var cards = document.querySelectorAll('[data-focus]');
+  for (var i = 0; i < cards.length; i++) {
+    (function (el) {
+      var f = parseInt(el.getAttribute('data-focus'), 10);
+      el.addEventListener('mouseenter', function () { focus = f; });
+      el.addEventListener('focus', function () { focus = f; });
+      el.addEventListener('mouseleave', function () { focus = 0; });
+      el.addEventListener('blur', function () { focus = 0; });
+    })(cards[i]);
+  }
+
+  var renderer;
+  try {
+    if (!window.THREE) throw new Error('no three');
+    renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+  } catch (e) {
+    document.querySelector('.app').classList.add('nogl');
+    stage.classList.add('nogl');
+    return;
+  }
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  var rig = new THREE.Group();
+  scene.add(rig);
+
+  // Platform
+  var platGeo = new THREE.BoxGeometry(8.2, 0.26, 3.7);
+  var plat = new THREE.Mesh(platGeo, new THREE.MeshStandardMaterial({ color: 0xEAF3FF, roughness: 0.55, metalness: 0.05 }));
+  plat.position.y = -0.13;
+  plat.receiveShadow = true;
+  rig.add(plat);
+  var edges = new THREE.LineSegments(new THREE.EdgesGeometry(platGeo), new THREE.LineBasicMaterial({ color: 0x0A1A33, transparent: true, opacity: 0.35 }));
+  edges.position.y = -0.13;
+  rig.add(edges);
+  var lane = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.02, 3.3), new THREE.MeshStandardMaterial({ color: 0xFFD23F, roughness: 0.6, emissive: 0xFFD23F, emissiveIntensity: 0.25 }));
+  lane.position.y = 0.011;
+  lane.receiveShadow = true;
+  rig.add(lane);
+
+  // Score pillars
+  function pmat(c) {
+    return new THREE.MeshStandardMaterial({ color: c, metalness: 0.3, roughness: 0.3, emissive: c, emissiveIntensity: 0.06 });
+  }
+  var matBlue = pmat(0x0B6BFF), matCoral = pmat(0xFF5A36);
+  var capMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.3, emissive: 0xFFFFFF, emissiveIntensity: 0.3 });
+  var pillarGeo = new THREE.BoxGeometry(0.5, 1, 0.5); pillarGeo.translate(0, 0.5, 0);
+  var capGeo = new THREE.BoxGeometry(0.5, 0.07, 0.5);
+  var pillars = [];
+  function cluster(x0, mat, side, seed) {
+    for (var i = 0; i < 4; i++) {
+      for (var j = 0; j < 4; j++) {
+        var x = x0 + i * 0.66, z = -0.99 + j * 0.66;
+        var v = 0.5 + 0.5 * Math.sin(i * 1.9 + j * 2.7 + seed);
+        var m = new THREE.Mesh(pillarGeo, mat);
+        m.position.set(x, 0, z); m.scale.y = 0.15; m.castShadow = true; m.receiveShadow = true;
+        var c = new THREE.Mesh(capGeo, capMat);
+        c.position.set(x, 0.18, z);
+        rig.add(m); rig.add(c);
+        pillars.push({ m: m, c: c, x: x, t: 0.6 + 1.8 * v, h: 0.15, side: side, metric: i, row: j });
+      }
+    }
+  }
+  cluster(-3.2, matBlue, -1, 0.4);
+  cluster(1.22, matCoral, 1, 2.1);
+
+  // Blue pillars show real scores: a column per metric, a row per version.
+  window.showScores = function (rows) {
+    pillars.forEach(function (p) {
+      if (p.side > 0) return;
+      var s = rows[p.row] && rows[p.row][p.metric];
+      p.m.visible = p.c.visible = typeof s === 'number';
+      if (p.m.visible) p.t = 0.2 + 2.2 * s;
+    });
+  };
+
+  // Scanner beam
+  var beam = new THREE.Group();
+  var bGeo = new THREE.PlaneGeometry(3.9, 3.2);
+  var bPlane = new THREE.Mesh(bGeo, new THREE.MeshBasicMaterial({ color: 0xFFD23F, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }));
+  var bEdge = new THREE.LineSegments(new THREE.EdgesGeometry(bGeo), new THREE.LineBasicMaterial({ color: 0xFF9A00 }));
+  bPlane.rotation.y = Math.PI / 2; bEdge.rotation.y = Math.PI / 2;
+  beam.add(bPlane); beam.add(bEdge);
+  beam.position.y = 1.6;
+  rig.add(beam);
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0xffffff, 0.42));
+  var key = new THREE.DirectionalLight(0xffffff, 0.85);
+  key.position.set(5, 9, 6);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -8; key.shadow.camera.right = 8; key.shadow.camera.top = 8; key.shadow.camera.bottom = -8;
+  key.shadow.camera.near = 1; key.shadow.camera.far = 30;
+  key.shadow.bias = -0.0006;
+  scene.add(key);
+  var fb = new THREE.PointLight(0x4FB8FF, 0.7, 20); fb.position.set(-5, 2, 4); scene.add(fb);
+  var fc = new THREE.PointLight(0xFF8A5C, 0.7, 20); fc.position.set(5, 2, 4); scene.add(fc);
+
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var speed = calm ? 0.4 : 1;
+  var ptr = { x: 0, y: 0 };
+  window.addEventListener('pointermove', function (e) {
+    ptr.x = (e.clientX / window.innerWidth) * 2 - 1;
+    ptr.y = (e.clientY / window.innerHeight) * 2 - 1;
+  });
+
+  function resize() {
+    var w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    var d = Math.max(12, 9.2 / (0.536 * camera.aspect)) * (h < 360 ? 1.05 : 1);
+    camera.position.set(0, d * 0.42, d * 0.9);
+    camera.lookAt(0, 0.1, 0);
+    camera.updateProjectionMatrix();
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+  window.addEventListener('resize', resize);
+  resize();
+
+  var bBoost = 0, cBoost = 0, yaw = -0.6, pitch = 0, ph = 3.2, last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (!stage.clientWidth) { last = now; return; }
+    var dt = Math.min((now - last) / 1000, 0.05) * speed; last = now;
+    var t = now / 1000;
+    ph += dt;
+    bBoost += ((focus === -1 ? 1 : 0) - bBoost) * Math.min(1, dt * 6);
+    cBoost += ((focus === 1 ? 1 : 0) - cBoost) * Math.min(1, dt * 6);
+
+    var bx = -4.4 + ((ph * 1.3) % 8.8);
+    beam.position.x = bx;
+
+    for (var k = 0; k < pillars.length; k++) {
+      var p = pillars[k];
+      var passed = bx > p.x;
+      var boost = p.side < 0 ? bBoost : cBoost;
+      var goal = passed ? p.t * (1 + 0.14 * boost) : 0.15;
+      p.h += (goal - p.h) * Math.min(1, dt * (passed ? 4 : 2.5));
+      p.m.scale.y = p.h;
+      p.c.position.y = p.h + 0.035;
+    }
+    matBlue.emissiveIntensity = 0.06 + 0.45 * bBoost;
+    matCoral.emissiveIntensity = 0.06 + 0.45 * cBoost;
+
+    var ty = -0.6 + ptr.x * 0.3 + focus * 0.28 + Math.sin(t * 0.3) * 0.06;
+    var tp = ptr.y * 0.08;
+    yaw += (ty - yaw) * Math.min(1, dt * 3);
+    pitch += (tp - pitch) * Math.min(1, dt * 3);
+    rig.rotation.y = yaw; rig.rotation.x = pitch;
+
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>
+(function () {
+  var COLOURS = ['#0B6BFF', '#FF5A36', '#FFD23F', '#0A1A33', '#4FB8FF'];
+  var $ = function (id) { return document.getElementById(id); };
+  var runs = [], shown = null, filter = 'all';
+
+  // Text from result files always goes in as text, never as HTML.
+  function el(tag, cls, kids) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    [].concat(kids === undefined || kids === null ? [] : kids).forEach(function (kid) {
+      node.append(kid);
+    });
+    return node;
+  }
+  function num(value) { return typeof value === 'number' ? value.toFixed(2) : 'None'; }
+  function short(name) { return name.split(' ')[0].toUpperCase(); }
+  function label(v) { return short(v.name) + ' (K=' + v.retriever_k + ')'; }
+  function sum(list, key) { return list.reduce(function (n, x) { return n + x[key]; }, 0); }
+  function track(value, colour) {
+    var fill = el('i');
+    fill.style.width = Math.max(0, Math.min(1, value || 0)) * 100 + '%';
+    fill.style.background = colour;
+    return el('div', 'track', fill);
+  }
+
+  function scoredAny(run) { return run.versions.some(function (v) { return v.scored; }); }
+  function hasChecks(run) { return run.versions.some(function (v) { return v.checks; }); }
+  function best(run) {
+    // Most needed passages found; a tie goes to the smaller K.
+    return run.versions.filter(function (v) { return v.checks; }).sort(function (a, b) {
+      return b.checks.retrieval.passed - a.checks.retrieval.passed || a.retriever_k - b.retriever_k;
+    })[0];
+  }
+  function paint(lead, at) {
+    lead.classList.remove('open');
+    lead.style.background = COLOURS[at % COLOURS.length];
+    if (at % COLOURS.length !== 0 && at % COLOURS.length !== 3) lead.classList.add('dark-text');
+  }
+
+  function searchVerdict(run) {
+    var top = best(run), r = top.checks.retrieval;
+    var lead = el('div', 'lead', [el('div', '', [el('strong', '', r.passed + '/' + r.total)]),
+      el('span', '', label(top) + ' found every section needed for this many questions. A bigger K also gives the model more unrelated text to read.')]);
+    paint(lead, run.versions.indexOf(top));
+    return el('div', 'verdict', [lead, el('div', 'ranks', run.versions.map(function (v, i) {
+      var c = v.checks && v.checks.retrieval;
+      return el('div', 'rank', [el('b', '', label(v)), el('span', 'n', c ? c.passed + ' of ' + c.total : 'Not checked'),
+        track(c ? c.passed / c.total : 0, COLOURS[i % COLOURS.length])]);
+    }))]);
+  }
+
+  var TYPES = { single_hop: 'One section', multi_hop: 'Several versions or policies', temporal: 'Depends on the date',
+    access_control: 'Restricted policy', metadata: 'Document details' };
+
+  function checkTable(run) {
+    var vs = run.versions.filter(function (v) { return v.checks; });
+    function row(name, get) {
+      return el('tr', '', [el('th', '', name)].concat(vs.map(function (v) {
+        var c = get(v.checks);
+        return el('td', c && c.total && c.passed < c.total ? 'bad' : '', c && c.total ? c.passed + '/' + c.total : 'No answers yet');
+      })));
+    }
+    var types = Object.keys(vs[0].checks.retrieval_by_type);
+    // For checks that are a count or an average, not so many out of so many.
+    function figure(name, get, isBad) {
+      return el('tr', '', [el('th', '', name)].concat(vs.map(function (v) {
+        var x = get(v.checks);
+        return el('td', x != null && isBad && isBad(x) ? 'bad' : '', x == null ? 'No answers yet' : String(x));
+      })));
+    }
+    function part(key, name) { return function (c) { return c[key] ? c[key][name] : null; }; }
+    function some(x) { return x > 0; }
+    var safetyRows = vs[0].checks.leaks ? [
+      figure('Leaks', function (c) { return c.leaks && c.leaks.total ? c.leaks.count : null; }, some),
+      figure('Wrong policy version', function (c) { return c.wrong_version && c.wrong_version.total ? c.wrong_version.count : null; }, some),
+      figure('Exact facts in the answer', part('exact_facts', 'average_score'), function (x) { return x < 1; }),
+      figure('Search recall', part('search', 'recall')),
+      figure('Search precision', part('search', 'precision')),
+      figure('Search rank (MRR)', part('search', 'mrr')),
+      figure('Seconds per answer', part('speed', 'seconds')),
+      figure('Tokens per answer', part('speed', 'tokens'))] : [];
+    return el('div', 'scroll', el('table', '', [
+      el('thead', '', el('tr', '', [el('th', '', 'Check')].concat(vs.map(function (v) { return el('th', '', label(v)); })))),
+      el('tbody', '', types.map(function (t) {
+        return row('Found: ' + (TYPES[t] || t).toLowerCase(), function (c) { return c.retrieval_by_type[t]; });
+      }).concat([
+        row('Refused people without access', function (c) { return c.access_denied; }),
+        row('Said when it was not covered', function (c) { return c.said_not_covered; }),
+        row('Answered when it should', function (c) { return c.answered_when_it_should; })], safetyRows))]));
+  }
+
+  function verdict(run) {
+    var scored = sum(run.versions, 'scored'), total = sum(run.versions, 'answered');
+    var win = run.versions.find(function (v) { return v.name === run.winner; });
+    var lead = el('div', 'lead' + (win && run.trusted ? '' : ' open'), win
+      ? [el('div', '', [el('strong', '', short(win.name))]),
+         el('span', '', 'Each search returns ' + win.retriever_k + (win.retriever_k === 1 ? ' chunk' : ' chunks') +
+           (run.safety
+             ? '. Versions with a leak or an old policy are removed first. Context relevancy does not count.'
+             : '. The final score is half the average score and half the pass rate.'))]
+      : [el('div', '', [el('strong', '', scored + '/' + total)]),
+         el('span', '', run.safety && run.complete
+           ? 'answers scored. No version is safe to use, so none wins.'
+           : 'answers scored. EvalX names a winner once every answer has its scores.')]);
+    if (win && run.trusted) {
+      paint(lead, run.versions.indexOf(win));
+    }
+    var ranks = el('div', 'ranks', run.versions.filter(function (v) { return v.answered; }).map(function (v) {
+      var i = run.versions.indexOf(v);
+      var s = run.complete && v.selection ? v.selection.selection_score : null;
+      var value = run.complete && v.disqualified ? 'Cannot win: ' + v.disqualified
+        : run.complete ? (s === null ? 'No final score' : num(s)) : v.scored + ' of ' + v.answered + ' scored';
+      return el('div', 'rank', [el('b', '', label(v)), el('span', 'n', value),
+        track(run.complete ? s : v.scored / v.answered, COLOURS[i % COLOURS.length])]);
+    }));
+    return el('div', 'verdict', [lead, ranks]);
+  }
+
+  function metrics(run) {
+    return el('div', 'metrics', Object.keys(run.metrics).map(function (key) {
+      return el('div', 'metric', [el('h3', '', run.metrics[key])].concat(run.versions.filter(function (v) { return v.answered; }).map(function (v) {
+        var i = run.versions.indexOf(v);
+        var m = v.metrics[key];
+        var bar = track(m.average_score, COLOURS[i % COLOURS.length]);
+        bar.style.setProperty('--pass', run.threshold * 100 + '%');
+        var bad = m.evaluated > 0 && m.passed < m.evaluated / 2;
+        return el('div', 'bar', [el('span', '', label(v).replace(' (', ' ').replace(')', '')), bar,
+          el('span', 'n', num(m.average_score)),
+          el('span', 'p' + (bad ? ' bad' : ''), m.evaluated ? m.passed + '/' + m.evaluated + ' pass' : 'Not scored')]);
+      })));
+    }));
+  }
+
+  function failed(run, scores, key) { return !!scores && typeof scores[key] === 'number' && scores[key] < run.threshold; }
+
+  function question(run, q) {
+    var keys = Object.keys(run.metrics);
+    var marks = el('div', 'marks', run.versions.map(function (v) {
+      var r = q.results[v.name], s = r && r.scores;
+      var bad = keys.filter(function (k) { return failed(run, s, k); }).length;
+      var count = keys.filter(function (k) { return s && typeof s[k] === 'number'; }).length;
+      var c = r && r.check;
+      if (s && count) return el('span', bad || (c && c.problem) ? 'bad' : '', short(v.name) + ' ' + (count - bad) + '/' + count);
+      if (!c) return el('span', '', short(v.name) + ' not scored');
+      if (c.expected_behavior === 'refuse') {
+        return el('span', c.refused === false ? 'bad' : '', short(v.name) + (c.refused === null ? ' no answer yet' : c.refused ? ' refused' : ' answered'));
+      }
+      return el('span', c.missing_passages.length ? 'bad' : '', short(v.name) + (c.missing_passages.length ? ' missed' : ' found'));
+    }));
+    var answers = el('div', 'answers', run.versions.map(function (v, i) {
+      var r = q.results[v.name];
+      var box = el('div', '', el('h4', '', label(v)));
+      box.style.setProperty('--c', COLOURS[i % COLOURS.length]);
+      if (!r) { box.append(el('p', '', 'No answer yet.')); return box; }
+      if (r.scores && keys.some(function (k) { return r.scores[k] !== null; })) {
+        box.append(el('dl', '', [].concat.apply([], keys.map(function (k) {
+          return [el('dt', '', run.metrics[k]), el('dd', failed(run, r.scores, k) ? 'bad' : '', num(r.scores[k]))];
+        }))));
+      }
+      if (r.answer) box.append(el('p', '', r.answer));
+      if (r.check) {
+        if (r.check.missing_passages.length) box.append(el('p', 'miss', 'Missed: ' + r.check.missing_passages.join(', ').replace(/\|/g, ' or ')));
+        box.append(el('p', '', 'Sections read: ' + r.check.sources.join(', ')));
+      }
+      var chunks = Array.isArray(r.context) ? r.context : r.context ? [r.context] : [];
+      if (chunks.length) {
+        box.append(el('details', '', [el('summary', 'src', run.trusted ? 'Retrieved text' : 'Text that was scored'),
+          el('ol', '', chunks.map(function (c) { return el('li', '', c); }))]));
+      }
+      return box;
+    }));
+    var asked = q.role ? q.question + ' (asked by ' + q.role.toLowerCase().replace(/_/g, ' ') + ')' : q.question;
+    return el('details', 'q', [el('summary', '', [el('span', '', asked), marks]),
+      el('div', 'detail', [el('p', '', q.expected ? 'Expected: ' + q.expected : ''), answers])]);
+  }
+
+  function questions(run) {
+    var list = el('div', 'qs'), count = el('span', '');
+    var pick = el('select');
+    pick.id = 'filter';
+    var options = [['all', 'All questions']];
+    if (hasChecks(run)) options.push(['problem', 'Any version has a problem']);
+    if (scoredAny(run)) {
+      options.push(['any', 'Failed any metric']);
+      Object.keys(run.metrics).forEach(function (k) { options.push([k, 'Failed ' + run.metrics[k].toLowerCase()]); });
+    }
+    options.forEach(function (o) { var opt = el('option', '', o[1]); opt.value = o[0]; pick.append(opt); });
+    function draw() {
+      var keep = run.questions.filter(function (q) {
+        if (filter === 'all') return true;
+        if (filter === 'problem') {
+          return Object.keys(q.results).some(function (n) { return q.results[n].check && q.results[n].check.problem; });
+        }
+        var keys = filter === 'any' ? Object.keys(run.metrics) : [filter];
+        return Object.keys(q.results).some(function (name) {
+          return keys.some(function (k) { return failed(run, q.results[name].scores, k); });
+        });
+      });
+      count.textContent = keep.length + ' of ' + run.questions.length + ' questions';
+      list.replaceChildren.apply(list, keep.length ? keep.map(function (q) { return question(run, q); })
+        : [el('p', 'detail', 'No question matches this filter.')]);
+    }
+    pick.value = filter;
+    pick.addEventListener('change', function () { filter = pick.value; draw(); });
+    draw();
+    var lab = el('label', '', 'Show'); lab.htmlFor = 'filter';
+    return [el('div', 'tools', [lab, pick, count]), list];
+  }
+
+  function drawRun() {
+    var run = shown, title = $('rag-title'), note = $('rag-note'), body = $('rag-body');
+    if (!run) {
+      title.textContent = 'No results yet';
+      note.textContent = 'Run "uv run evalx all" in the dataset\'s folder, then reload this page.';
+      body.replaceChildren();
+      return;
+    }
+    var win = run.versions.find(function (v) { return v.name === run.winner; });
+    title.textContent = !scoredAny(run) && hasChecks(run) ? short(best(run).name) + ' finds the right policy most often'
+      : !win ? 'No winner yet'
+      : !run.trusted ? short(win.name) + ' scored highest, but don\u2019t rely on it'
+      : run.provisional ? short(win.name) + ' leads for now' : 'Use ' + short(win.name);
+    note.className = run.trusted ? '' : 'warn';
+    note.textContent = !scoredAny(run) && hasChecks(run)
+      ? 'This checks the search only. The answers have not been scored yet, so there is no overall winner.'
+      : run.name + '. ' + run.note;
+    var parts = [el('div', 'sets', runs.map(function (other) {
+      var tab = el('button', '', other.dataset + ', ' + other.name.toLowerCase());
+      tab.type = 'button';
+      tab.setAttribute('aria-pressed', String(other === run));
+      tab.addEventListener('click', function () { shown = other; filter = 'all'; drawRun(); });
+      return tab;
+    }))];
+    if (scoredAny(run)) {
+      parts.push(verdict(run), el('h2', '', 'Scores by metric'),
+        el('p', '', 'The dark line marks the pass score of ' + run.threshold + '.'), metrics(run));
+    } else if (hasChecks(run)) parts.push(searchVerdict(run));
+    else parts.push(verdict(run));
+    if (hasChecks(run)) parts.push(el('h2', '', 'Search, access and refusals'),
+      el('p', '', 'These checks compare each result with labels in the test set. They use no AI judge.'), checkTable(run));
+    parts.push(el('h2', '', 'Every question'), el('p', '', scoredAny(run)
+      ? 'The labels show how many metrics each version passed. Open a question to see its scores.'
+      : 'The labels show if each version found every section it needed. Open a question to see what it read.'));
+    body.replaceChildren.apply(body, parts.concat(questions(run)));
+  }
+
+  function drawList() {
+    $('run-list').replaceChildren.apply($('run-list'), runs.length ? runs.map(function (run) {
+      var open = el('button', 'btn', 'Open results');
+      open.type = 'button';
+      open.addEventListener('click', function () { shown = run; filter = 'all'; drawRun(); location.hash = 'rag'; });
+      return el('section', 'run', [el('div', '', [el('h2', '', run.dataset + ', ' + run.name.toLowerCase()), el('p', '', run.note),
+        el('p', '', run.versions.map(label).join(', ') + '. ' + (sum(run.versions, 'answered')
+          ? sum(run.versions, 'scored') + ' of ' + sum(run.versions, 'answered') + ' answers scored.'
+          : 'Search checked, no answers yet.'))]), open]);
+    }) : [el('p', '', 'No saved runs were found.')]);
+  }
+
+  function route() {
+    var name = location.hash.slice(1);
+    if (!document.querySelector('[data-view="' + (/^[a-z]+$/.test(name) ? name : 'home') + '"]')) name = 'home';
+    name = /^[a-z]+$/.test(name) ? name : 'home';
+    document.querySelectorAll('[data-view]').forEach(function (v) { v.hidden = v.dataset.view !== name; });
+    document.querySelectorAll('nav a').forEach(function (a) {
+      if (a.hash === '#' + name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+  route();
+
+  function load(url) {
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  // The local server answers api/runs. The shared preview carries runs.json.
+  load('api/runs').catch(function () { return load('runs.json'); }).then(function (data) {
+    runs = data.runs;
+    shown = runs[0] || null;
+    $('source').textContent = data.source || 'Reading results from your EvalX folder';
+    var scene = runs.find(scoredAny);
+    if (scene && window.showScores) {
+      window.showScores(scene.versions.map(function (v) {
+        return Object.keys(scene.metrics).map(function (k) { return v.metrics[k].average_score; });
+      }));
+      $('legend-rag').textContent = 'RAG scores, ' + scene.dataset;
+    }
+    drawRun(); drawList();
+  }).catch(function () {
+    $('rag-title').textContent = 'Results could not be loaded';
+    $('rag-note').textContent = 'Start the page with "uv run python evalx_web.py" and reload.';
+  });
+})();
+</script>
+</body>
+</html>

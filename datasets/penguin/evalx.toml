@@ -1,0 +1,16 @@
+# What the results page calls this dataset.
+name = "Penguin PDF"
+
+# The configurations EvalX compares. Add a line to try another one, for example
+#   v4 = { retriever_k = 5 }
+# retriever_k is how many chunks of the PDF each search returns.
+
+# The model that scores the answers. Without this section DeepEval's default
+# OpenAI judge is used. Needs GOOGLE_API_KEY in .env.
+[judge]
+model = "gemini-3.5-flash-lite"
+
+[versions]
+v1 = { retriever_k = 3 }
+v2 = { retriever_k = 1 }
+v3 = { retriever_k = 2 }

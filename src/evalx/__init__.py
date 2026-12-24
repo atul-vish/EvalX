@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from evalx!")
+"""EvalX: run, score, save and compare RAG configurations."""
