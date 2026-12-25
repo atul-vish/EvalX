@@ -67,7 +67,7 @@ def metric_stats(report, metric):
     }
 
 
-def selection_scores(stats_by_metric, name, metrics=METRICS):
+def selection_scores(stats_by_metric, name, metrics):
     """Return the version's selection scores, or None if a metric is missing."""
     stats = [stats_by_metric[metric][name] for metric in metrics]
     scores = [s["average_score"] for s in stats]
@@ -115,14 +115,14 @@ def build_comparison(reports, missing, checks=None):
     if checks is not None:
         labels["exact_facts"] = "Exact Facts"
         stats["exact_facts"] = {
-            name: metric_stats({"results": {"exact_facts": (checks.get(name) or {}).get("exact_facts")}}, "exact_facts")
+            name: (checks.get(name) or {}).get("exact_facts") or EMPTY_STATS
             for name in reports
         }
         disqualified = {
             name: why for name in reports if (why := disqualification(checks.get(name)))
         }
 
-    ranked = SAFE_METRICS if checks is not None else tuple(METRICS)
+    ranked = SAFE_METRICS if checks is not None else METRICS
 
     best = {}
     for metric in labels:
@@ -169,7 +169,6 @@ def build_comparison(reports, missing, checks=None):
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "experiments": {
             name: {
-                "experiment_id": report.get("experiment_id"),
                 "retriever_k": report.get("retriever_k"),
                 "test_cases": report.get("number_of_test_cases"),
                 # None when the report does not say, as in versions/.

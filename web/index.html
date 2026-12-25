@@ -245,16 +245,13 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
   var stage = document.getElementById('stage');
   var cv = document.getElementById('gl');
   var focus = 0;
-  var cards = document.querySelectorAll('[data-focus]');
-  for (var i = 0; i < cards.length; i++) {
-    (function (el) {
-      var f = parseInt(el.getAttribute('data-focus'), 10);
-      el.addEventListener('mouseenter', function () { focus = f; });
-      el.addEventListener('focus', function () { focus = f; });
-      el.addEventListener('mouseleave', function () { focus = 0; });
-      el.addEventListener('blur', function () { focus = 0; });
-    })(cards[i]);
-  }
+  document.querySelectorAll('[data-focus]').forEach(function (el) {
+    var f = Number(el.dataset.focus);
+    el.addEventListener('mouseenter', function () { focus = f; });
+    el.addEventListener('focus', function () { focus = f; });
+    el.addEventListener('mouseleave', function () { focus = 0; });
+    el.addEventListener('blur', function () { focus = 0; });
+  });
 
   var renderer;
   try {
@@ -262,7 +259,6 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
     renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
   } catch (e) {
     document.querySelector('.app').classList.add('nogl');
-    stage.classList.add('nogl');
     return;
   }
   renderer.outputEncoding = THREE.sRGBEncoding;
@@ -366,8 +362,7 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
     camera.lookAt(0, 0.1, 0);
     camera.updateProjectionMatrix();
   }
-  if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
-  window.addEventListener('resize', resize);
+  new ResizeObserver(resize).observe(stage);
   resize();
 
   var bBoost = 0, cBoost = 0, yaw = -0.6, pitch = 0, ph = 3.2, last = performance.now();
@@ -416,7 +411,7 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
   function el(tag, cls, kids) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
-    [].concat(kids === undefined || kids === null ? [] : kids).forEach(function (kid) {
+    [].concat(kids == null ? [] : kids).forEach(function (kid) {
       node.append(kid);
     });
     return node;
@@ -667,8 +662,7 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
 
   function route() {
     var name = location.hash.slice(1);
-    if (!document.querySelector('[data-view="' + (/^[a-z]+$/.test(name) ? name : 'home') + '"]')) name = 'home';
-    name = /^[a-z]+$/.test(name) ? name : 'home';
+    if (!/^[a-z]+$/.test(name) || !document.querySelector('[data-view="' + name + '"]')) name = 'home';
     document.querySelectorAll('[data-view]').forEach(function (v) { v.hidden = v.dataset.view !== name; });
     document.querySelectorAll('nav a').forEach(function (a) {
       if (a.hash === '#' + name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');

@@ -75,7 +75,7 @@ def test_old_reports_are_marked_unreliable(project):
 
     [run] = evalx_web.load_runs(project)
 
-    assert run["id"].endswith("-old") and not run["trusted"]
+    assert run["name"] == "First run" and not run["trusted"]
 
 
 def test_checks_are_shown_before_there_are_answers(project):
@@ -96,17 +96,17 @@ def test_checks_are_shown_before_there_are_answers(project):
 def test_a_leaking_version_cannot_win_on_the_page(project):
     stats = {"average_score": 1.0, "pass_rate": 100.0}
     checks = {
-        "answers_checked": 1, "rows": [None], "exact_facts": stats,
+        "answers_checked": 1, "rows": [], "exact_facts": stats,
         "leaks": {"count": 1, "total": 1}, "wrong_version": {"count": 0, "total": 1},
     }
     version = {
-        "name": "v1 (k3)", "retriever_k": 3, "checks": {**checks, "rows": []},
+        "name": "v1 (k3)", "retriever_k": 3, "checks": checks,
         "answers": [{"question": "Q", "actual_answer": "A"}],
         "scored": [dict.fromkeys(evalx_web.METRICS, 1.0)],
     }
 
     run = evalx_web.build_run(
-        "x", "X", [version, {**version, "name": "v2 (k1)"}],
+        "X", [version, {**version, "name": "v2 (k1)"}],
         dataset="D", trusted=True, note="", safety=True,
     )
 

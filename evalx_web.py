@@ -9,7 +9,7 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from evalx.compare import build_comparison, disqualification
+from evalx.compare import build_comparison
 from evalx.config import CONFIG_NAME, METRICS, THRESHOLD, load_project
 from evalx.report import metric_statistics
 from evalx.storage import partial_file
@@ -40,7 +40,7 @@ def finished_or_partial(path):
     return read_saved_rows(path) or read_saved_rows(partial_file(path))
 
 
-def build_run(run_id, name, versions, *, dataset, trusted, note, safety=False):
+def build_run(name, versions, *, dataset, trusted, note, safety=False):
     """Describe one run. versions: [{name, retriever_k, answers, scored, checks}]."""
     started = [v for v in versions if v["answers"]]
     total = max((len(v["answers"]) for v in started), default=0)
@@ -67,7 +67,6 @@ def build_run(run_id, name, versions, *, dataset, trusted, note, safety=False):
         entry = questions.setdefault(
             key,
             {
-                "id": row.get("id"),
                 "question": row["question"],
                 "role": row.get("role"),
                 "expected": None,
@@ -95,14 +94,12 @@ def build_run(run_id, name, versions, *, dataset, trusted, note, safety=False):
             )
 
     return {
-        "id": run_id,
         "name": name,
         "dataset": dataset,
         "trusted": trusted,
         "note": note,
         "complete": complete,
         "threshold": THRESHOLD,
-        "rule": (comparison["overall_recommendation"] or {}).get("selection_method"),
         # True when unsafe versions are removed before the winner is picked.
         "safety": safety,
         "metrics": METRICS,
@@ -114,7 +111,7 @@ def build_run(run_id, name, versions, *, dataset, trusted, note, safety=False):
                 "scored": len(v["scored"]),
                 "metrics": reports[v["name"]]["results"],
                 "selection": comparison["selection_scores"].get(v["name"]),
-                "disqualified": disqualification(v.get("checks")) if safety else None,
+                "disqualified": comparison["disqualified"].get(v["name"]),
                 "checks": {k: c for k, c in v["checks"].items() if k != "rows"}
                 if v.get("checks")
                 else None,
@@ -158,12 +155,10 @@ def find_projects(rag_system):
 
 def load_runs(project):
     runs = []
-    prefix = project.root.name
 
     if current := saved_versions(project, project.reruns_dir):
         runs.append(
             build_run(
-                f"{prefix}-current",
                 "Current run",
                 current,
                 dataset=project.name,
@@ -175,7 +170,6 @@ def load_runs(project):
     if old := saved_versions(project, project.old_reports_dir):
         runs.append(
             build_run(
-                f"{prefix}-old",
                 "First run",
                 old,
                 dataset=project.name,

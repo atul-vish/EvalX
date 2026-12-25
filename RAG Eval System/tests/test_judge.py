@@ -36,8 +36,7 @@ def replies(monkeypatch):
 
     monkeypatch.setattr(GeminiModel, "generate", generate)
     monkeypatch.setattr(gemini.time, "sleep", waits.append)
-    script_and_waits = script, waits
-    return script_and_waits
+    return script, waits
 
 
 def make_model():
