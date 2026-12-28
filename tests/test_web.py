@@ -1,6 +1,7 @@
 """The results page's data, read from files like the ones evalx saves."""
 
 import json
+import sys
 import threading
 import urllib.error
 import urllib.request
@@ -68,6 +69,38 @@ def test_unfinished_scoring_has_no_winner_and_skips_a_half_written_row(project):
     assert [v["scored"] for v in run["versions"]] == [3, 1]
     assert run["winner"] is None
     assert run["questions"][1]["results"]["v2 (k1)"]["scores"] is None
+
+
+def test_versions_evalx_compared_get_a_winner_when_others_are_not_scored(project):
+    more = "[versions]\nv1 = { retriever_k = 3 }\nv2 = { retriever_k = 1 }\nv3 = { retriever_k = 2 }\n"
+    (project.root / "evalx.toml").write_text(more, "utf-8")
+    project = load_project(project.root)
+    for label in ("v1", "v2", "v3"):
+        save(project, label, f"results{label[1]}.jsonl", rows(3))
+    save(project, "v1", "evaluated_results1.jsonl", rows(3, 0.8))
+    save(project, "v2", "evaluated_results2.jsonl", rows(3, 0.9))
+
+    [run] = evalx_web.load_runs(project)
+    assert run["winner"] is None  # V3 may still be on its way.
+
+    # evalx saves this once someone compares V1 and V2.
+    saved = {"experiments": {"v1 (k3)": {}, "v2 (k1)": {}}}
+    (project.reruns_dir / "experiment_comparison.json").write_text(json.dumps(saved), "utf-8")
+    # A half-scored version must not win, however good it looks.
+    save(project, "v3", "evaluated_results3.partial.jsonl", rows(1, 1.0))
+
+    [run] = evalx_web.load_runs(project)
+    assert run["complete"] and run["winner"] == "v2 (k1)"
+    assert [v["compared"] for v in run["versions"]] == [True, True, False]
+
+
+def test_a_run_in_progress_counts_against_the_whole_test_set(project):
+    project.dataset_file.write_text("".join(json.dumps(r) + "\n" for r in rows(5)), "utf-8")
+    save(project, "v1", "results1.partial.jsonl", rows(2))
+
+    [run] = evalx_web.load_runs(project)
+
+    assert run["total"] == 5 and run["versions"][0]["answered"] == 2
 
 
 def test_old_reports_are_marked_unreliable(project):
@@ -155,3 +188,101 @@ def test_server_only_gives_the_page_and_the_results(project):
     finally:
         server.shutdown()
         server.server_close()
+
+
+FAKE_RAG = """
+from types import SimpleNamespace
+
+asked = []
+
+
+def search(question, k, role="ALL_EMPLOYEES"):
+    found = [SimpleNamespace(source=f"{role}#{n}", text=f"text {n}") for n in range(3)]
+    return found[:k]
+
+
+def ask(question, k, role="ALL_EMPLOYEES"):
+    asked.append(question)
+    found = search(question, k, role)
+    return {
+        "answer": "forty",
+        "context": [s.text for s in found],
+        "searches": [{"sources": [s.source for s in found]}],
+        "seconds": 1.5,
+        "tokens": 9,
+    }
+"""
+
+
+@pytest.fixture
+def playground(tmp_path):
+    """A running server over one dataset that offers a playground, and one that does not."""
+    sys.modules.pop("fake_policy_rag", None)
+    for name, extra in (("policy", '[playground]\nroles = ["ALL_EMPLOYEES", "HR"]\n'), ("paid", "")):
+        folder = tmp_path / "datasets" / name
+        folder.mkdir(parents=True)
+        (folder / "evalx.toml").write_text(
+            f'name = "{name}"\nrag = "fake_{name}_rag:ask"\n{extra}[versions]\nv1 = {{ retriever_k = 3 }}\n',
+            "utf-8",
+        )
+        (folder / f"fake_{name}_rag.py").write_text(FAKE_RAG, "utf-8")
+    server = evalx_web.make_server(tmp_path, tmp_path, 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}"
+
+    def call(path, body=None, headers=None):
+        request = urllib.request.Request(
+            base + path,
+            None if body is None else json.dumps(body).encode(),
+            {"Content-Type": "application/json", **(headers or {})},
+        )
+        try:
+            with urllib.request.urlopen(request) as response:
+                return response.status, json.load(response)
+        except urllib.error.HTTPError as error:
+            return error.code, json.loads(error.read() or b"{}")
+
+    yield call
+    server.shutdown()
+    server.server_close()
+
+
+ASK = {"dataset": "policy", "question": "How many days?", "role": "HR", "k": 2}
+
+
+def test_only_datasets_that_opt_in_have_a_playground(playground):
+    _, data = playground("/api/playground")
+    assert data == {"datasets": [{"name": "policy", "roles": ["ALL_EMPLOYEES", "HR"]}]}
+    assert playground("/api/search", {**ASK, "dataset": "paid"})[0] == 400
+
+
+def test_search_returns_sections_without_asking_the_model(playground):
+    status, data = playground("/api/search", ASK)
+
+    assert status == 200
+    assert data["sections"] == [{"source": "HR#0", "text": "text 0"}, {"source": "HR#1", "text": "text 1"}]
+    assert sys.modules["fake_policy_rag"].asked == []
+
+
+def test_answer_asks_the_model_once(playground):
+    status, data = playground("/api/answer", ASK)
+
+    assert status == 200 and data["answer"] == "forty" and data["tokens"] == 9
+    assert [s["source"] for s in data["sections"]] == ["HR#0", "HR#1"]
+    assert sys.modules["fake_policy_rag"].asked == ["How many days?"]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"question": " "}, {"question": "x" * 501}, {"k": 0}, {"k": 11}, {"k": "2"}, {"role": "ADMIN"}],
+)
+def test_bad_playground_input_is_refused(playground, change):
+    status, data = playground("/api/answer", {**ASK, **change})
+    assert status == 400 and data["error"]
+
+
+@pytest.mark.parametrize(
+    "headers", [{"Content-Type": "text/plain"}, {"Host": "evil.example"}]
+)
+def test_other_websites_cannot_spend_model_calls(playground, headers):
+    assert playground("/api/answer", ASK, headers)[0] == 403

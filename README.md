@@ -20,7 +20,9 @@ uv run python evalx_web.py
 ```
 
 Then open http://localhost:8000. RAG evaluation reads `RAG Eval System`, and
-Agent evaluation reads `AI Agent Eval System`. The page only reads saved files.
+Agent evaluation reads `AI Agent Eval System`. The page reads saved files. Its playground, for a dataset whose
+`evalx.toml` has a `[playground]` section, also searches the documents for free,
+and makes one Gemini call each time you choose "Get answer".
 
 ## Test
 

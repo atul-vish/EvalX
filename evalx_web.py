@@ -1,16 +1,22 @@
 """Show EvalX results in the browser. Run: uv run python evalx_web.py
 
-It only reads the files evalx saves. It never calls an AI service, changes a
-result or starts a run, so it is safe to leave open while evalx is scoring.
+It reads the files evalx saves and never changes a result or starts a run.
+Only one thing calls an AI service: the playground's "Get answer" button, for a
+dataset whose evalx.toml has a [playground] section.
 """
 
 import argparse
 import json
+import threading
+import tomllib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+from evalx.answers import load_rag
 from evalx.compare import build_comparison
-from evalx.config import CONFIG_NAME, METRICS, THRESHOLD, load_project
+from evalx.config import CONFIG_NAME, METRICS, THRESHOLD, EvalxError, load_project
 from evalx.report import metric_statistics
 from evalx.storage import partial_file
 
@@ -40,12 +46,16 @@ def finished_or_partial(path):
     return read_saved_rows(path) or read_saved_rows(partial_file(path))
 
 
-def build_run(name, versions, *, dataset, trusted, note, safety=False):
-    """Describe one run. versions: [{name, retriever_k, answers, scored, checks}]."""
-    started = [v for v in versions if v["answers"]]
-    total = max((len(v["answers"]) for v in started), default=0)
-    complete = len(started) > 1 and all(
-        len(v["answers"]) == len(v["scored"]) == total for v in started
+def build_run(name, versions, *, dataset, trusted, note, safety=False, asked=0, compared=()):
+    """Describe one run. versions: [{name, retriever_k, answers, scored, checks}].
+
+    asked is the size of the test set. compared names the versions evalx has
+    already compared; without it, every started version must be scored.
+    """
+    ranked = [v for v in versions if (v["name"] in compared if compared else v["answers"])]
+    total = max([asked, *(len(v["answers"]) for v in versions)])
+    complete = len(ranked) > 1 and all(
+        len(v["answers"]) == len(v["scored"]) == total for v in ranked
     )
 
     reports = {
@@ -56,8 +66,8 @@ def build_run(name, versions, *, dataset, trusted, note, safety=False):
         }
         for v in versions
     }
-    checked = {v["name"]: v.get("checks") for v in versions} if safety else None
-    comparison = build_comparison(reports, [], checked)
+    checked = {v["name"]: v.get("checks") for v in ranked} if safety else None
+    comparison = build_comparison({v["name"]: reports[v["name"]] for v in ranked}, [], checked)
 
     questions = {}
 
@@ -99,6 +109,7 @@ def build_run(name, versions, *, dataset, trusted, note, safety=False):
         "trusted": trusted,
         "note": note,
         "complete": complete,
+        "total": total,
         "threshold": THRESHOLD,
         # True when unsafe versions are removed before the winner is picked.
         "safety": safety,
@@ -109,6 +120,7 @@ def build_run(name, versions, *, dataset, trusted, note, safety=False):
                 "retriever_k": v["retriever_k"],
                 "answered": len(v["answers"]),
                 "scored": len(v["scored"]),
+                "compared": v in ranked,
                 "metrics": reports[v["name"]]["results"],
                 "selection": comparison["selection_scores"].get(v["name"]),
                 "disqualified": comparison["disqualified"].get(v["name"]),
@@ -153,6 +165,15 @@ def find_projects(rag_system):
     return [load_project(p.parent) for p in sorted(rag_system.glob(f"datasets/**/{CONFIG_NAME}"))]
 
 
+def compared_versions(project):
+    """The versions in evalx's own saved comparison, if it has made one."""
+    path = project.reruns_dir / "experiment_comparison.json"
+    try:
+        return list(json.loads(path.read_text("utf-8"))["experiments"])
+    except (FileNotFoundError, json.JSONDecodeError):
+        return []  # Not made yet, or being written right now.
+
+
 def load_runs(project):
     runs = []
 
@@ -164,6 +185,8 @@ def load_runs(project):
                 dataset=project.name,
                 trusted=True,
                 safety=project.labels_file.exists(),
+                asked=len(read_saved_rows(project.dataset_file)),
+                compared=compared_versions(project),
                 note="Checked on the text EvalX really retrieved.",
             )
         )
@@ -186,6 +209,61 @@ def agent_datasets(agent_system):
     return sorted(p.name for p in agent_system.glob("datasets/*") if p.is_dir())
 
 
+MAX_QUESTION = 500
+MAX_K = 10
+
+# One question to the model at a time, so its pacing for the free limit holds.
+ASKING = threading.Lock()
+
+
+def playgrounds(rag_system):
+    """Datasets that opted in, by name: (project, roles).
+
+    Opting in matters: importing some RAGs already pays to index their documents.
+    """
+    found = {}
+    for project in find_projects(rag_system):
+        settings = tomllib.loads((project.root / CONFIG_NAME).read_text("utf-8"))
+        if "playground" in settings:
+            found[project.name] = project, settings["playground"].get("roles", [])
+    return found
+
+
+def play(rag_system, request, answer):
+    """Search for one question and, if answer is true, also ask the model."""
+    offered = playgrounds(rag_system)
+    if request.get("dataset") not in offered:
+        raise EvalxError("That dataset has no playground.")
+    project, roles = offered[request["dataset"]]
+
+    question = request.get("question")
+    if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION:
+        raise EvalxError(f"Type a question of at most {MAX_QUESTION} characters.")
+    k = request.get("k")
+    if type(k) is not int or not 1 <= k <= MAX_K:
+        raise EvalxError(f"K must be a whole number from 1 to {MAX_K}.")
+    options = {}
+    if roles:
+        if request.get("role") not in roles:
+            raise EvalxError("Choose one of the listed roles.")
+        options["role"] = request["role"]
+
+    rag = load_rag(project)
+    if not answer:
+        found = rag.search(question.strip(), k, **options)
+        return {"sections": [{"source": s.source, "text": s.text} for s in found]}
+
+    with ASKING:
+        result = getattr(rag, project.rag.split(":")[1])(question.strip(), k=k, **options)
+    sources = [s for search in result["searches"] for s in search["sources"]]
+    return {
+        "answer": result["answer"],
+        "sections": [{"source": s, "text": t} for s, t in zip(sources, result["context"])],
+        "seconds": result.get("seconds"),
+        "tokens": result.get("tokens"),
+    }
+
+
 class Handler(BaseHTTPRequestHandler):
     rag_system = agent_system = None
 
@@ -196,14 +274,51 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/runs":
             runs = [r for p in find_projects(self.rag_system) for r in load_runs(p)]
             self.reply_json({"runs": runs})
+        elif path == "/api/playground":
+            offered = playgrounds(self.rag_system)
+            self.reply_json(
+                {"datasets": [{"name": n, "roles": r} for n, (_, r) in offered.items()]}
+            )
         elif path == "/api/agent":
             self.reply_json({"datasets": agent_datasets(self.agent_system)})
         else:
             self.reply(404, "text/plain; charset=utf-8", b"Not found")
 
-    def reply_json(self, data):
+    def do_POST(self):
+        if self.path not in ("/api/search", "/api/answer"):
+            return self.reply(404, "text/plain; charset=utf-8", b"Not found")
+        # Another website open in the browser must not be able to use this: it
+        # cannot send JSON here without permission, and cannot fake the Host.
+        host = self.headers.get("Host", "").rsplit(":", 1)[0]
+        if host not in ("localhost", "127.0.0.1") or (
+            self.headers.get_content_type() != "application/json"
+        ):
+            return self.reply_json({"error": "Not allowed."}, 403)
+
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            if not 0 < length <= 4096:
+                raise ValueError
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict):
+                raise ValueError
+        except ValueError:
+            return self.reply_json({"error": "The request could not be read."}, 400)
+
+        try:
+            data = play(self.rag_system, request, self.path == "/api/answer")
+        except EvalxError as error:
+            return self.reply_json({"error": str(error)}, 400)
+        except Exception as error:  # A RAG can fail in its own ways; say which.
+            print(f"Playground: {type(error).__name__}: {error}", flush=True)
+            return self.reply_json(
+                {"error": "The RAG failed. The terminal running EvalX shows why."}, 500
+            )
+        self.reply_json(data)
+
+    def reply_json(self, data, status=200):
         body = json.dumps(data, ensure_ascii=False).encode()
-        self.reply(200, "application/json; charset=utf-8", body)
+        self.reply(status, "application/json; charset=utf-8", body)
 
     def reply(self, status, content_type, body):
         self.send_response(status)
@@ -231,6 +346,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
+    load_dotenv(ROOT / ".env")  # The key for "Get answer".
 
     for folder in (RAG_SYSTEM, AGENT_SYSTEM):
         if not folder.is_dir():

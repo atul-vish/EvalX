@@ -26,7 +26,7 @@ body{margin:0}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);overflow-x:hidden}
 a{text-decoration:none}
-.app{position:relative;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--bg)}
+.app{position:relative;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow:clip;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--bg)}
 .sun{position:absolute;right:-180px;top:-200px;width:860px;height:860px;border-radius:50%;background:radial-gradient(circle,rgba(255,210,63,.6),rgba(255,210,63,0) 65%);pointer-events:none}
 .sky{position:absolute;left:-260px;bottom:-280px;width:780px;height:780px;border-radius:50%;background:radial-gradient(circle,rgba(79,184,255,.5),rgba(79,184,255,0) 65%);pointer-events:none}
 .wrap{position:relative;z-index:1;width:100%;max-width:1328px;margin:0 auto;box-sizing:border-box}
@@ -115,6 +115,7 @@ main.page{display:block;padding:36px 0 56px}
 .metric h3{margin:0 0 14px;font-size:18px;font-weight:600}
 .bar{display:grid;grid-template-columns:76px minmax(0,1fr) 44px 96px;align-items:center;gap:12px;min-height:34px;font-size:15px}
 .bar .track::after{content:"";position:absolute;top:-4px;bottom:-4px;left:var(--pass);width:2px;background:var(--ink)}
+.free .track::after{display:none}
 .bar .p{white-space:nowrap;color:var(--muted)}
 .bar .p.bad{color:#B3260B;font-weight:600}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:16px 0}
@@ -155,6 +156,24 @@ select:focus-visible,summary:focus-visible,button:focus-visible{outline:3px soli
   .bar{grid-template-columns:58px minmax(0,1fr) 36px 78px;gap:8px;font-size:14px}
   .run{grid-template-columns:minmax(0,1fr)}
 }
+/* Sidebar: every view but home, on wide screens. Narrow screens keep the top bar. */
+@media (min-width:901px){
+  .app.side{padding-left:264px}
+  .app.side header.wrap{position:fixed;top:0;bottom:0;left:0;width:240px;margin:0;padding:22px 16px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;overflow-y:auto;background:var(--white);border-right:1px solid rgba(10,26,51,.14)}
+  .app.side nav{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:0;border:0;background:none;border-radius:0}
+  .app.side nav a{flex:none;border-radius:6px;padding:0 14px}
+}
+.play label{display:block;font-size:15px;color:var(--muted)}
+.play textarea{display:block;width:100%;max-width:720px;box-sizing:border-box;margin-top:6px;padding:12px 14px;border:1px solid rgba(10,26,51,.3);border-radius:6px;background:var(--white);color:var(--ink);font:400 16px/1.5 var(--body);resize:vertical}
+.play textarea:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.btn.quiet{background:var(--white);color:var(--ink);border:1px solid rgba(10,26,51,.3)}
+.btn.quiet:hover{background:#EEF5FF}
+.btn:disabled{opacity:.5;cursor:default}
+.answer{margin-top:20px;padding:24px;border-radius:6px;background:var(--white);border-top:4px solid var(--blue)}
+.answer p{margin:0;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.answer small{display:block;margin-top:10px;font-size:14px;color:var(--muted)}
+.detail p.text{white-space:pre-wrap;overflow-wrap:anywhere}
+
 summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .sets{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
 .sets button{min-height:44px;padding:0 18px;border:1px solid rgba(10,26,51,.3);border-radius:6px;background:var(--white);color:var(--ink);font:500 15px var(--body);cursor:pointer}
@@ -175,11 +194,15 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
 <div class="sun"></div><div class="sky"></div>
 <header class="wrap">
 <a class="brand" href="#home" aria-label="EvalX home"><span class="mark"><i></i></span><b>EvalX</b></a>
-<nav aria-label="Main">
+<nav aria-label="Main" data-for="rag agent" hidden>
 <a href="#home">Home</a>
-<a href="#rag">RAG evaluation</a>
-<a href="#agent">Agent evaluation</a>
-<a href="#runs">Past runs</a>
+<a href="#rag" data-for="rag">Overview</a>
+<a href="#scores" data-for="rag">Scores</a>
+<a href="#checks" data-for="rag">Checks</a>
+<a href="#questions" data-for="rag">Questions</a>
+<a href="#playground" hidden>Playground</a>
+<a href="#runs" data-for="rag">Past runs</a>
+<a href="#agent" data-for="agent">Agent evaluation</a>
 </nav>
 </header>
 
@@ -216,9 +239,29 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
 <div id="rag-body"></div>
 </main>
 
+<main class="wrap page" data-view="playground" hidden>
+<h1 tabindex="-1">Try a question</h1>
+<p>Search is free and shows the sections the RAG would read. "Get answer" also makes one Gemini call, from your quota.</p>
+<form id="play" class="play">
+<div class="tools">
+<label for="play-set">Dataset</label><select id="play-set"></select>
+<label for="play-role">Asking as</label><select id="play-role"></select>
+<label for="play-k">Sections to read (K)</label><select id="play-k"></select>
+</div>
+<label for="play-q">Question</label>
+<textarea id="play-q" rows="3" maxlength="500" required placeholder="How many days of Privilege Leave does an employee in India get each year?"></textarea>
+<div class="tools">
+<button class="btn quiet" type="submit" value="search">Search</button>
+<button class="btn" type="submit" value="answer">Get answer</button>
+<span id="play-status" role="status"></span>
+</div>
+</form>
+<div id="play-out"></div>
+</main>
+
 <main class="wrap page" data-view="agent" hidden>
 <h1 tabindex="-1">Agent evaluation is planned</h1>
-<p>EvalX can only test RAG systems today. This page is a plan, and nothing here runs yet.</p>
+<p>EvalX cannot test agents yet. This page is a plan, and nothing here runs.</p>
 <p id="agent-source">Agent tests will live in the AI Agent Eval System folder.</p>
 <div class="plan">
 <div><h2>Task success</h2><p>Did the agent finish the job it was given?</p></div>
@@ -234,8 +277,8 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
 
 
 <footer class="wrap">
-<span>EvalX &middot; Evaluation for RAG systems and AI agents</span>
-<span id="source"></span>
+<span data-for="home">EvalX &middot; Evaluation for RAG systems and AI agents</span>
+<span id="source" data-for="rag"></span>
 </footer>
 </div>
 
@@ -405,7 +448,8 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
 (function () {
   var COLOURS = ['#0B6BFF', '#FF5A36', '#FFD23F', '#0A1A33', '#4FB8FF'];
   var $ = function (id) { return document.getElementById(id); };
-  var runs = [], shown = null, filter = 'all';
+  var runs = [], filter = 'all';
+  var shown; // The open run. Undefined until results load, null when there are none.
 
   // Text from result files always goes in as text, never as HTML.
   function el(tag, cls, kids) {
@@ -493,8 +537,13 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
         row('Answered when it should', function (c) { return c.answered_when_it_should; })], safetyRows))]));
   }
 
+  // While answers are being written there is nothing to score yet.
+  function answering(run) { return !scoredAny(run) && run.versions.some(function (v) { return v.answered < run.total; }); }
+  function names(list) { return list.map(function (v) { return short(v.name); }).join(', ').replace(/, ([^,]*)$/, ' and $1'); }
+
   function verdict(run) {
-    var scored = sum(run.versions, 'scored'), total = sum(run.versions, 'answered');
+    var busy = answering(run), started = run.versions.filter(function (v) { return v.answered; });
+    var scored = sum(started, busy ? 'answered' : 'scored'), total = started.length * run.total;
     var win = run.versions.find(function (v) { return v.name === run.winner; });
     var lead = el('div', 'lead' + (win && run.trusted ? '' : ' open'), win
       ? [el('div', '', [el('strong', '', short(win.name))]),
@@ -503,7 +552,8 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
              ? '. Versions with a leak or an old policy are removed first. Context relevancy does not count.'
              : '. The final score is half the average score and half the pass rate.'))]
       : [el('div', '', [el('strong', '', scored + '/' + total)]),
-         el('span', '', run.safety && run.complete
+         el('span', '', busy ? 'answers written so far, for ' + names(started) + '. Scoring starts after that.'
+           : run.safety && run.complete
            ? 'answers scored. No version is safe to use, so none wins.'
            : 'answers scored. EvalX names a winner once every answer has its scores.')]);
     if (win && run.trusted) {
@@ -512,12 +562,37 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
     var ranks = el('div', 'ranks', run.versions.filter(function (v) { return v.answered; }).map(function (v) {
       var i = run.versions.indexOf(v);
       var s = run.complete && v.selection ? v.selection.selection_score : null;
+      if (run.complete && !v.compared) {
+        return el('div', 'rank', [el('b', '', label(v)), el('span', 'n', 'No AI score yet'), track(0, COLOURS[0])]);
+      }
       var value = run.complete && v.disqualified ? 'Cannot win: ' + v.disqualified
-        : run.complete ? (s === null ? 'No final score' : num(s)) : v.scored + ' of ' + v.answered + ' scored';
+        : run.complete ? (s === null ? 'No final score' : num(s)) : busy ? v.answered + ' of ' + run.total + ' answered'
+        : v.scored + ' of ' + run.total + ' scored';
       return el('div', 'rank', [el('b', '', label(v)), el('span', 'n', value),
-        track(run.complete ? s : v.scored / v.answered, COLOURS[i % COLOURS.length])]);
+        track(run.complete ? s : (busy ? v.answered : v.scored) / run.total, COLOURS[i % COLOURS.length])]);
     }));
     return el('div', 'verdict', [lead, ranks]);
+  }
+
+  // Every version side by side, on the checks that need no AI score.
+  function sideBySide(run) {
+    var vs = run.versions.filter(function (v) { return v.checks && v.checks.exact_facts; });
+    function tally(key) {
+      return function (c) { return [c[key].passed / c[key].total, num(c[key].passed / c[key].total), c[key].passed + '/' + c[key].total]; };
+    }
+    var most = Math.max.apply(null, vs.map(function (v) { return v.checks.speed.tokens; }));
+    var cards = [
+      ['Found every section it needed', tally('retrieval')],
+      ['Answered when it should', tally('answered_when_it_should')],
+      ['Exact facts in the answer', function (c) { var x = c.exact_facts; return [x.average_score, num(x.average_score), x.passed + '/' + x.evaluated + ' full']; }],
+      ['Tokens per answer (fewer is cheaper)', function (c) { return [c.speed.tokens / most, String(c.speed.tokens), '']; }]];
+    return el('div', 'metrics free', cards.map(function (card) {
+      return el('div', 'metric', [el('h3', '', card[0])].concat(vs.map(function (v) {
+        var x = card[1](v.checks);
+        return el('div', 'bar', [el('span', '', label(v).replace(' (', ' ').replace(')', '')),
+          track(x[0], COLOURS[run.versions.indexOf(v) % COLOURS.length]), el('span', 'n', x[1]), el('span', 'p', x[2])]);
+      })));
+    }));
   }
 
   function metrics(run) {
@@ -529,7 +604,7 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
         bar.style.setProperty('--pass', run.threshold * 100 + '%');
         var bad = m.evaluated > 0 && m.passed < m.evaluated / 2;
         return el('div', 'bar', [el('span', '', label(v).replace(' (', ' ').replace(')', '')), bar,
-          el('span', 'n', num(m.average_score)),
+          el('span', 'n', m.evaluated ? num(m.average_score) : ''),
           el('span', 'p' + (bad ? ' bad' : ''), m.evaluated ? m.passed + '/' + m.evaluated + ' pass' : 'Not scored')]);
       })));
     }));
@@ -611,62 +686,115 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
     return [el('div', 'tools', [lab, pick, count]), list];
   }
 
-  function drawRun() {
+  function overview(run) {
+    var win = run.versions.find(function (v) { return v.name === run.winner; });
+    var searchOnly = !scoredAny(run) && hasChecks(run);
+    return {
+      title: searchOnly ? short(best(run).name) + ' finds the right policy most often'
+        : answering(run) ? 'This run is not finished yet'
+        : !win ? 'No winner yet'
+        : !run.trusted ? short(win.name) + ' scored highest, but don\u2019t rely on it'
+        : run.provisional ? short(win.name) + ' leads for now' : 'Use ' + short(win.name),
+      note: searchOnly
+        ? 'This checks the search only. The answers have not been scored yet, so there is no overall winner.'
+        : run.trusted ? run.name + '. ' + run.note : '',
+      parts: [searchOnly ? searchVerdict(run) : verdict(run)]
+    };
+  }
+
+  function scoresTab(run) {
+    var unscored = run.versions.filter(function (v) { return !v.scored; });
+    return {
+      title: 'Scores',
+      note: !scoredAny(run) ? 'No answers in this run have been scored yet.'
+        : 'The dark line marks the pass score of ' + run.threshold + '.' +
+          (unscored.length ? ' No AI scores yet for ' + names(unscored) + '.' : ''),
+      parts: scoredAny(run) ? [metrics(run)] : []
+    };
+  }
+
+  function checksTab(run) {
+    if (!hasChecks(run)) return { title: 'Checks', note: 'This run has no saved checks.', parts: [] };
+    var parts = [checkTable(run)];
+    if (run.versions.every(function (v) { return v.checks && v.checks.speed; })) {
+      parts.push(el('h2', '', 'Versions side by side'), sideBySide(run));
+    }
+    return {
+      title: 'Checks',
+      note: 'Search, access and refusals, compared with labels in the test set. They use no AI judge.',
+      parts: parts
+    };
+  }
+
+  function questionsTab(run) {
+    return {
+      title: 'Questions',
+      note: scoredAny(run) ? 'The labels show how many metrics each version passed. Open a question to see its scores.'
+        : !hasChecks(run) ? 'Open a question to see the answer and the text it used.'
+        : 'The labels show if each version found every section it needed. Open a question to see what it read.',
+      parts: questions(run)
+    };
+  }
+
+  // Each tab shows one part of the open run.
+  var TABS = { rag: overview, scores: scoresTab, checks: checksTab, questions: questionsTab };
+
+  function drawRun(tab) {
     var run = shown, title = $('rag-title'), note = $('rag-note'), body = $('rag-body');
+    if (run === undefined) return;
     if (!run) {
       title.textContent = 'No results yet';
       note.textContent = 'Run "uv run evalx all" in a dataset folder inside RAG Eval System/datasets, then reload this page.';
       body.replaceChildren();
       return;
     }
-    var win = run.versions.find(function (v) { return v.name === run.winner; });
-    title.textContent = !scoredAny(run) && hasChecks(run) ? short(best(run).name) + ' finds the right policy most often'
-      : !win ? 'No winner yet'
-      : !run.trusted ? short(win.name) + ' scored highest, but don\u2019t rely on it'
-      : run.provisional ? short(win.name) + ' leads for now' : 'Use ' + short(win.name);
-    note.className = run.trusted ? '' : 'warn';
-    note.textContent = !scoredAny(run) && hasChecks(run)
-      ? 'This checks the search only. The answers have not been scored yet, so there is no overall winner.'
-      : run.name + '. ' + run.note;
-    var parts = [el('div', 'sets', runs.map(function (other) {
-      var tab = el('button', '', other.dataset + ', ' + other.name.toLowerCase());
-      tab.type = 'button';
-      tab.setAttribute('aria-pressed', String(other === run));
-      tab.addEventListener('click', function () { shown = other; filter = 'all'; drawRun(); });
-      return tab;
-    }))];
-    if (scoredAny(run)) {
-      parts.push(verdict(run), el('h2', '', 'Scores by metric'),
-        el('p', '', 'The dark line marks the pass score of ' + run.threshold + '.'), metrics(run));
-    } else if (hasChecks(run)) parts.push(searchVerdict(run));
-    else parts.push(verdict(run));
-    if (hasChecks(run)) parts.push(el('h2', '', 'Search, access and refusals'),
-      el('p', '', 'These checks compare each result with labels in the test set. They use no AI judge.'), checkTable(run));
-    parts.push(el('h2', '', 'Every question'), el('p', '', scoredAny(run)
-      ? 'The labels show how many metrics each version passed. Open a question to see its scores.'
-      : 'The labels show if each version found every section it needed. Open a question to see what it read.'));
-    body.replaceChildren.apply(body, parts.concat(questions(run)));
+    var view = TABS[tab](run);
+    title.textContent = view.title;
+    note.textContent = view.note;
+    var pick = el('div', 'sets', runs.map(function (other) {
+      var button = el('button', '', other.dataset + ', ' + other.name.toLowerCase());
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(other === run));
+      button.addEventListener('click', function () {
+        shown = other; filter = 'all'; drawRun(tab);
+        body.querySelector('.sets [aria-pressed=true]').focus();
+      });
+      return button;
+    }));
+    // Scores that cannot be trusted say so on every tab.
+    var warning = run.trusted ? [] : [el('p', 'warn', run.name + '. ' + run.note)];
+    body.replaceChildren.apply(body, warning.concat(pick, view.parts));
   }
 
   function drawList() {
     $('run-list').replaceChildren.apply($('run-list'), runs.length ? runs.map(function (run) {
       var open = el('button', 'btn', 'Open results');
       open.type = 'button';
-      open.addEventListener('click', function () { shown = run; filter = 'all'; drawRun(); location.hash = 'rag'; });
+      open.addEventListener('click', function () { shown = run; filter = 'all'; location.hash = 'rag'; });
       return el('section', 'run', [el('div', '', [el('h2', '', run.dataset + ', ' + run.name.toLowerCase()), el('p', '', run.note),
         el('p', '', run.versions.map(label).join(', ') + '. ' + (sum(run.versions, 'answered')
-          ? sum(run.versions, 'scored') + ' of ' + sum(run.versions, 'answered') + ' answers scored.'
+          ? (answering(run) ? 'Not finished: ' + sum(run.versions, 'answered') + ' answers written so far.'
+            : sum(run.versions, 'scored') + ' of ' + sum(run.versions, 'answered') + ' answers scored.')
           : 'Search checked, no answers yet.'))]), open]);
     }) : [el('p', '', 'No saved runs were found.')]);
   }
 
   function route() {
-    var name = location.hash.slice(1);
+    var hash = location.hash.slice(1), tab = TABS.hasOwnProperty(hash);
+    var name = tab ? 'rag' : hash;
     if (!/^[a-z]+$/.test(name) || !document.querySelector('[data-view="' + name + '"]')) name = 'home';
+    // RAG and agent evaluation are separate: each shows only its own links.
+    var system = name === 'home' || name === 'agent' ? name : 'rag';
+    document.querySelectorAll('[data-for]').forEach(function (n) { n.hidden = n.dataset.for.split(' ').indexOf(system) < 0; });
+    document.querySelector('.app').classList.toggle('side', name !== 'home');
     document.querySelectorAll('[data-view]').forEach(function (v) { v.hidden = v.dataset.view !== name; });
     document.querySelectorAll('nav a').forEach(function (a) {
-      if (a.hash === '#' + name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (a.hash === '#' + (tab ? hash : name)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+    // On a phone the menu scrolls sideways; keep the open tab in view.
+    var open = document.querySelector('nav a[aria-current]');
+    if (open) open.scrollIntoView({ block: 'nearest', inline: 'center' });
+    if (tab) drawRun(hash);
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
@@ -675,6 +803,64 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
   function load(url) {
     return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
   }
+  var playable = [];
+  function option(select, value, text) {
+    var o = el('option', '', text == null ? value : text);
+    o.value = value;
+    select.append(o);
+  }
+  function pickRoles() {
+    var roles = playable[$('play-set').selectedIndex].roles;
+    $('play-role').replaceChildren();
+    roles.forEach(function (r) { option($('play-role'), r, r.toLowerCase().replace(/_/g, ' ')); });
+    $('play-role').disabled = !roles.length;
+  }
+  function showPlay(data) {
+    var parts = [];
+    if (data.answer != null) {
+      var cost = [data.seconds != null && data.seconds + ' seconds', data.tokens != null && data.tokens + ' tokens'].filter(Boolean).join(', ');
+      parts.push(el('div', 'answer', [el('p', '', data.answer), el('small', '', cost)]));
+    }
+    parts.push(el('h2', '', 'Sections it read'), el('div', 'qs', data.sections.map(function (s) {
+      return el('details', 'q', [el('summary', '', s.source), el('div', 'detail', el('p', 'text', s.text))]);
+    })));
+    $('play-out').replaceChildren.apply($('play-out'), parts);
+  }
+  $('play').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var action = e.submitter && e.submitter.value === 'answer' ? 'answer' : 'search';
+    var buttons = [].slice.call($('play').querySelectorAll('button'));
+    buttons.forEach(function (b) { b.disabled = true; });
+    $('play-out').replaceChildren();
+    $('play-status').textContent = action === 'answer' ? 'Asking Gemini. The free limit can make this take a minute.' : 'Searching.';
+    fetch('api/' + action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dataset: $('play-set').value, role: $('play-role').value, k: Number($('play-k').value), question: $('play-q').value })
+    }).then(function (r) {
+      return r.json().then(function (data) { if (!r.ok) throw new Error(data.error); return data; });
+    }).then(function (data) {
+      $('play-status').textContent = '';
+      showPlay(data);
+    }).catch(function (error) {
+      $('play-status').textContent = error.message || 'EvalX could not be reached. Check that it is still running.';
+    }).then(function () {
+      buttons.forEach(function (b) { b.disabled = false; });
+    });
+  });
+  // No playground without the local server, or without a dataset that offers one.
+  load('api/playground').then(function (data) {
+    playable = data.datasets;
+    if (!playable.length) return;
+    playable.forEach(function (d) { option($('play-set'), d.name); });
+    for (var k = 1; k <= 10; k++) option($('play-k'), k);
+    $('play-k').value = 5;
+    $('play-set').addEventListener('change', pickRoles);
+    pickRoles();
+    document.querySelector('nav a[href="#playground"]').dataset.for = 'rag';
+    route();
+  }).catch(function () {});
+
   // Only the local server has this. Elsewhere the sentence in the page stays.
   load('api/agent').then(function (data) {
     $('agent-source').textContent = data.datasets.length
@@ -688,12 +874,12 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
     $('source').textContent = data.source || 'RAG results come from the RAG Eval System folder';
     var scene = runs.find(scoredAny);
     if (scene && window.showScores) {
-      window.showScores(scene.versions.map(function (v) {
+      window.showScores(scene.versions.filter(function (v) { return v.scored; }).map(function (v) {
         return Object.keys(scene.metrics).map(function (k) { return v.metrics[k].average_score; });
       }));
       $('legend-rag').textContent = 'RAG scores, ' + scene.dataset;
     }
-    drawRun(); drawList();
+    drawList(); route();
   }).catch(function () {
     $('rag-title').textContent = 'Results could not be loaded';
     $('rag-note').textContent = 'Start the page with "uv run python evalx_web.py" and reload.';
