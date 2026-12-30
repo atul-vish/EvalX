@@ -6,7 +6,7 @@ As of 29 December 2026.
 
 ```mermaid
 flowchart TD
-    D["dataset.py<br/>20 cases, reference date"] --> R["eval_all.py"]
+    D["dataset.py<br/>24 cases, reference date"] --> R["eval_all.py"]
     R -->|"one question"| A["Refund agent<br/>LangChain + Gemini"]
     A <--> T["tools.py<br/>history, date, amount, ticket"]
     T --> P["data.py<br/>sample purchases"]
@@ -34,6 +34,7 @@ flowchart TD
 | `evaluations/dataset.py` | Each case: message, expected answer, expected tool calls. Also `REFERENCE_DATE` |
 | `evaluations/checks.py` | Compares issued tickets with the expected one |
 | `evaluations/model.py` | Chooses the judge. Uses EvalX's paced Gemini judge |
+| `evaluations/judge_test.py` | Tests the judge with answers that are wrong on purpose |
 | `evaluations/eval_all.py` | The runner: ask, check, score, save, print |
 | `evaluations/<metric>.py` | Calls the runner with one metric |
 
@@ -52,6 +53,8 @@ flowchart TD
 |---|---|
 | Refund rules live in code, not only in the prompt | A model can be wrong or tricked. The ticket tool refuses whatever the rules refuse |
 | The ticket tool takes items, not an amount | The model never decides how much money is paid |
+| A purchase is refunded once, recorded in `refunds.db` | The record outlives the conversation and a restart. A ticket with one repeated item is refused whole |
+| The evaluation and playground set `practice` | Trying the agent must not use up real refunds. Only code can set it, never the model |
 | A refused ticket request still fails the check | The tool stopped it, but the agent should not have tried |
 | Refund checks use no judge | The most important question needs an exact answer, for free |
 | One fixed date | The expected answers would otherwise expire |
@@ -86,4 +89,4 @@ This folder is a member of the EvalX workspace. It shares the main folder's `.ve
 
 - The trace scores of finished cases are lost if the run is stopped before the last case. The answers and checks are kept.
 - The agent keeps conversations in memory only.
-- The sample purchases are a Python dictionary. A real system needs a database and a signed-in user.
+- The sample purchases are a Python dictionary and the refund record is a local file. A real system needs a shared database and a signed-in user.

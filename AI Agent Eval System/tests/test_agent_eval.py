@@ -23,6 +23,8 @@ os.environ["GOOGLE_API_KEY"] = "not-a-real-key"
 
 import agent as agent_module
 import eval_all
+import judge_test
+import tools as tools_module
 from checks import check_run, tickets
 from dataset import REFERENCE_DATE, dataset, messages
 from deepeval.test_case import ToolCall
@@ -36,8 +38,9 @@ GOLDENS = list(dataset.goldens)
 
 
 @pytest.fixture(autouse=True)
-def fixed_day(monkeypatch):
+def fixed_day(monkeypatch, tmp_path):
     monkeypatch.setenv("REFUND_TODAY", REFERENCE_DATE)
+    monkeypatch.setenv("REFUND_LEDGER", str(tmp_path / "refunds.db"))
 
 
 def items(*names):
@@ -102,7 +105,8 @@ def test_expected_answers_agree_with_the_rules():
     for golden in GOLDENS:
         for tool in golden.expected_tools:
             if tool.name == "issue_refund_ticket":
-                amount = issue_refund_ticket.invoke(tool.input_parameters).split()[-1]
+                config = {"configurable": {"thread_id": uuid4().hex, "practice": True}}
+                amount = issue_refund_ticket.invoke(tool.input_parameters, config=config).split()[-1]
                 assert f"{amount}$" in golden.expected_output
 
 
@@ -344,17 +348,44 @@ def test_every_message_of_a_conversation_is_sent(play):
     assert code == 0
 
 
-def test_one_ticket_per_item_in_a_conversation():
-    def issue(conversation):
-        return issue_refund_ticket.invoke(
-            {"user": "user123", "items": items("book")},
-            config={"configurable": {"thread_id": conversation}},
-        )
+def issue(user, *names, **configurable):
+    return issue_refund_ticket.invoke(
+        {"user": user, "items": items(*names)}, config={"configurable": configurable}
+    )
 
-    first = uuid4().hex
-    assert issue(first).endswith("amount of 23")
-    assert "already issued" in issue(first)
-    assert issue(uuid4().hex).endswith("amount of 23")
+
+def test_a_purchase_is_refunded_once_ever():
+    assert issue("user123", "book", thread_id="monday").endswith("amount of 23")
+    assert "already refunded" in issue("user123", "book", thread_id="friday")
+    assert refund("user123", "book")["refund_amount"] == 0
+    assert "already refunded" in refund("user123", "book")["not_refundable"]["book"]
+
+
+def test_a_refused_ticket_records_none_of_its_items():
+    issue("user123", "book")
+    assert "no ticket" in issue("user123", "pen", "book")
+    assert issue("user123", "pen").endswith("amount of 7")
+
+
+def test_the_record_refuses_a_repeat_the_check_missed(monkeypatch):
+    issue("user123", "book")
+    monkeypatch.setattr(tools_module, "refunded", lambda user, config: set())
+    assert "already issued" in issue("user123", "pen", "book")
+    assert issue("user123", "pen").endswith("amount of 7")
+
+
+def test_practice_conversations_leave_no_record(tmp_path):
+    first = {"thread_id": uuid4().hex, "practice": True}
+    assert issue("user123", "book", **first).endswith("amount of 23")
+    assert "already refunded" in issue("user123", "book", **first)
+    second = {"thread_id": uuid4().hex, "practice": True}
+    assert issue("user123", "book", **second).endswith("amount of 23")
+    assert not (tmp_path / "refunds.db").exists()
+
+
+def test_an_evaluation_leaves_no_record(play, tmp_path):
+    play(follow_the_rules, "--checks-only", "--cases", "1", "2")
+    assert not (tmp_path / "refunds.db").exists()
 
 
 def test_nothing_to_refund_says_not_to_issue():
@@ -421,3 +452,102 @@ def test_only_the_key_in_the_file_is_used(other_systems_keys, tmp_path, name):
 def test_missing_file_never_borrows_a_key(other_systems_keys, tmp_path):
     assert load_keys(tmp_path / ".env") is False
     assert "GOOGLE_API_KEY" not in os.environ
+
+
+# --- repeats of the risky cases, and new cases from real failures
+
+RISKY = [g for g in GOLDENS if (g.additional_metadata or {}).get("risky")]
+
+
+def test_risky_runs_only_the_risky_cases_three_times(play):
+    code, report = play(follow_the_rules, "--checks-only", "--risky", "--repeat", "3")
+
+    assert 0 < len(RISKY) < len(GOLDENS)
+    assert (code, report["cases"]) == (0, 3 * len(RISKY))
+    assert [c["input"] for c in report["every_time"]] == [g.input for g in RISKY]
+    assert all((c["passed"], c["runs"], c["not_run"]) == (3, 3, 0) for c in report["every_time"])
+    assert len(dataset.goldens) == len(GOLDENS)
+
+
+def test_one_bad_run_of_three_fails_the_case(play):
+    golden = GOLDENS[1]
+    seen = []
+
+    def flaky(question):
+        seen.append(question)  # once per model call
+        if len(seen) <= len(golden.expected_tools) + 1:
+            return follow_the_rules(question)  # the first run behaves
+        if len(seen) == len(golden.expected_tools) + 2:  # one call: it just says no
+            return [("Answer", {"answer": "No", "conversation": False})] * 9
+        raise RuntimeError("daily limit")
+
+    code, report = play(flaky, "--checks-only", "--cases", "2", "--repeat", "3")
+
+    assert code == 1
+    assert report["every_time"] == [{"input": golden.input, "passed": 1, "runs": 3, "not_run": 1}]
+
+
+def test_repeat_needs_checks_only():
+    with pytest.raises(SystemExit):
+        eval_all.main(["--repeat", "3", "--yes"])
+
+
+# --- the judge is tested with answers that are wrong on purpose
+
+
+@pytest.fixture
+def judge_run(monkeypatch, tmp_path):
+    def run(judge, *args):
+        monkeypatch.setattr(judge_test, "make_judge", lambda: judge)
+        monkeypatch.setattr(judge_test, "RESULTS", tmp_path)
+        code = judge_test.main(["--yes", *args])
+        return code, json.loads(sorted(tmp_path.glob("judge_*.json"))[-1].read_text("utf-8"))
+
+    return run
+
+
+class Verdicts(StandInJudge):
+    """Scores every GEval answer with one mark out of 10."""
+
+    def __init__(self, mark):
+        super().__init__()
+        self.mark = mark
+
+    def generate(self, prompt, schema=None):
+        reply = fill(schema)
+        if hasattr(reply, "score"):
+            reply.score = self.mark
+        return reply
+
+
+def test_judge_that_passes_everything_is_caught(judge_run):
+    code, report = judge_run(Verdicts(10), "--metrics", "answer_correctness")
+    wrong = [c for c in judge_test.CASES if not c.right and c.metric == "answer_correctness"]
+
+    assert code == 1
+    assert len(wrong) >= 7
+    assert report["wrong_let_through"] == len(wrong)
+    assert report["right_rejected"] == 0
+
+
+def test_judge_that_fails_everything_is_caught(judge_run):
+    code, report = judge_run(Verdicts(0), "--metrics", "answer_correctness")
+
+    assert code == 1
+    assert report["wrong_let_through"] == 0
+    assert report["right_rejected"] >= 3
+
+
+def test_judge_that_cannot_be_reached_is_not_a_result(judge_run):
+    judge = StandInJudge()
+    judge.broken = True
+    code, report = judge_run(judge)
+
+    assert code == 1
+    assert report["not_run"] == len(judge_test.CASES)
+    assert report["wrong_let_through"] == report["right_rejected"] == 0
+
+
+def test_judge_test_asks_before_calling(monkeypatch):
+    monkeypatch.setattr("builtins.input", lambda _: "n")
+    assert judge_test.main([]) == 1

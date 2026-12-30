@@ -11,6 +11,9 @@ wheels/
 .env
 .env.*
 
+# Which purchases have been refunded
+refunds.db
+
 # Kept on this computer only: caches, set-aside files and unfinished scoring
 .deepeval/
 delete/

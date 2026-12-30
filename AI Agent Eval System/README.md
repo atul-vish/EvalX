@@ -6,6 +6,10 @@ Based on [LangChain_Agent_Evaluation_System](https://github.com/Mohamad-Hachem/L
 
 - [How it works](docs/ARCHITECTURE.md)
 
+## Refunds are recorded
+
+The agent refunds a purchase once and writes it to `refunds.db` in this folder (`REFUND_LEDGER` moves it). Deleting that file makes every purchase refundable again. The evaluation and the web playground are practice runs: they neither read nor write it.
+
 ## Folders
 
 ```
@@ -13,8 +17,9 @@ agent/                  the refund agent: model, prompt, tools, sample purchases
 evaluations/
   eval_all.py           runs the agent, checks it, scores it and saves the result
   checks.py             free checks: was the right ticket issued?
-  dataset.py            the 20 cases and the date they are true on
+  dataset.py            the 24 cases, which are risky, and the date they are true on
   model.py              the judge
+  judge_test.py         gives the judge wrong answers, to see whether it notices
   tool_correctness.py   and six more: the same run with one metric
 tests/                  tests with stand-in models
 results/                saved results (made by eval_all.py, not in Git)
@@ -25,8 +30,10 @@ results/                saved results (made by eval_all.py, not in Git)
 Needs `GOOGLE_API_KEY=your-key` in the `.env` of this folder. `GEMINI_API_KEY` works too. No other key is used, not even one in the main EvalX folder or set in the terminal. From this folder:
 
 ```
-uv run python evaluations/eval_all.py                              all 7 metrics, about 375 model calls
-uv run python evaluations/eval_all.py --checks-only                agent and free checks, about 115 calls
+uv run python evaluations/eval_all.py                              all 7 metrics, about 450 model calls
+uv run python evaluations/eval_all.py --checks-only                agent and free checks, about 140 calls
+uv run python evaluations/eval_all.py --checks-only --risky --repeat 3   each risky case 3 times, all must pass, about 270 calls
+uv run python evaluations/judge_test.py                           test the judge, about 20 calls
 uv run python evaluations/eval_all.py --checks-only --cases 8 12   only those cases
 uv run python evaluations/eval_all.py --metrics tool_correctness   only the metrics you name
 ```

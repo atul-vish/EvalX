@@ -24,7 +24,8 @@ def turn(agent, threads, request):
     start = time.monotonic()
     response = agent.invoke(
         {"messages": [{"role": "user", "content": request["message"]}]},
-        config={"configurable": {"thread_id": thread}},
+        # practice: trying the agent out must not use up anyone's real refunds
+        config={"configurable": {"thread_id": thread, "practice": True}},
     )
     threads.add(thread)
 

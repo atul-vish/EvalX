@@ -2,6 +2,7 @@
 
     uv run python evaluations/eval_all.py                      everything
     uv run python evaluations/eval_all.py --checks-only        no judge
+    uv run python evaluations/eval_all.py --checks-only --risky --repeat 3
     uv run python evaluations/eval_all.py --metrics tool_correctness
 """
 
@@ -102,7 +103,8 @@ def run_agent(golden):
     from objects import Answer
 
     def talk(_):
-        config = {"configurable": {"thread_id": str(uuid4())}}
+        # practice: each case starts with nothing refunded and leaves no record behind
+        config = {"configurable": {"thread_id": str(uuid4()), "practice": True}}
         for text in messages(golden):
             response = agent.invoke({"messages": [{"role": "user", "content": text}]}, config=config)
         return response
@@ -213,6 +215,17 @@ def summarise(rows, names):
     return summary
 
 
+def every_time(rows):
+    """For repeated runs: a case passes only if every one of its runs passed."""
+    cases = {}
+    for row in rows:
+        case = cases.setdefault(row["input"], {"input": row["input"], "passed": 0, "runs": 0, "not_run": 0})
+        case["runs"] += 1
+        case["passed"] += not row["problems"]
+        case["not_run"] += bool(row["error"])
+    return list(cases.values())
+
+
 def save(rows, names):
     from models import AGENT_MODEL
 
@@ -231,6 +244,8 @@ def save(rows, names):
             for row in rows
         ],
     }
+    if len({row["input"] for row in rows}) < len(rows):
+        report["every_time"] = every_time(rows)
     RESULTS.mkdir(exist_ok=True)
     path = RESULTS / f"agent_eval_{datetime.now():%Y%m%d_%H%M%S}.json"
     path.write_text(json.dumps(report, indent=2, ensure_ascii=False), "utf-8")
@@ -242,6 +257,12 @@ def show(report, path):
     for run in report["runs"]:
         for problem in run["problems"]:
             print(f"  - {run['input']}\n      {run['error'] or problem}")
+    if cases := report.get("every_time"):
+        print(f"\nCases that passed every time: {sum(c['passed'] == c['runs'] for c in cases)}/{len(cases)}")
+        for c in cases:
+            if c["passed"] < c["runs"]:
+                not_run = f", {c['not_run']} did not run" if c["not_run"] else ""
+                print(f"  - {c['passed']}/{c['runs']} passed{not_run}: {c['input']}")
     if report["metrics"]:
         print(f"\n{'Metric':<22}{'Average':>8}{'Passed':>9}{'Scored':>9}{'No plan':>9}")
         for name, m in report["metrics"].items():
@@ -271,7 +292,13 @@ def main(argv=None):
     parser.add_argument("--checks-only", action="store_true", help="run the agent and the free checks, no judge")
     parser.add_argument("--yes", action="store_true", help="do not ask before model calls")
     parser.add_argument("--cases", nargs="+", type=int, metavar="N", help="run only these cases, numbered from 1 as in dataset.py")
+    parser.add_argument("--risky", action="store_true", help="run only the cases marked risky in dataset.py")
+    parser.add_argument("--repeat", type=int, default=1, metavar="N", help="run each case N times; needs --checks-only")
     args = parser.parse_args(argv)
+    if args.repeat != 1 and (args.repeat < 1 or not args.checks_only):
+        parser.error("--repeat takes 1 or more, with --checks-only")
+    if args.risky and args.cases:
+        parser.error("use --risky or --cases, not both")
     everything = dataset.goldens
     if args.cases:
         if not all(1 <= n <= len(everything) for n in args.cases):
@@ -281,6 +308,10 @@ def main(argv=None):
     try:
         if args.cases:
             dataset.goldens = [everything[n - 1] for n in dict.fromkeys(args.cases)]
+        if args.risky:
+            dataset.goldens = [g for g in everything if (g.additional_metadata or {}).get("risky")]
+        # Whole rounds, so a run cut short by the daily limit has tried every case.
+        dataset.goldens = dataset.goldens * args.repeat
 
         if not args.yes and not confirm(names):
             print("Stopped before any model call. Add --yes to skip the question.", file=sys.stderr)
