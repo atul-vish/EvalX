@@ -28,9 +28,14 @@ build-backend = "uv_build"
 [tool.uv.build-backend]
 module-root = "RAG Eval System/src"
 
+[tool.uv.workspace]
+members = [
+    "AI Agent Eval System",
+]
+
 [tool.pytest.ini_options]
 # RAG Eval System/delete/datasets/penguin/single_tests/ calls the paid OpenAI API as soon as it is imported.
-testpaths = ["RAG Eval System/tests", "tests"]
+testpaths = ["RAG Eval System/tests", "AI Agent Eval System/tests", "tests"]
 # So that tests/test_web.py finds evalx_web.py.
 pythonpath = ["."]
 asyncio_default_fixture_loop_scope = "function"

@@ -1,0 +1,25 @@
+[project]
+name = "langchain-agent-evaluation-system"
+version = "0.1.0"
+description = "Run a LangChain refund agent and evaluate it with DeepEval"
+readme = "README.md"
+authors = [
+    { name = "Mohamad-Hachem" },
+    { name = "Atul-Vishwakarma", email = "atulvish39@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "deepeval[inspect]>=4.2.8",
+    "evalx",
+    "langchain>=1.4.4",
+    "langchain-google-genai>=4.6.1",
+    "langchain-openai>=1.7.0",
+    "portalocker[win32]>=4.4.0",
+]
+
+[tool.uv]
+# Scripts to run from this folder, not a package to install.
+package = false
+
+[tool.uv.sources]
+evalx = { workspace = true }
