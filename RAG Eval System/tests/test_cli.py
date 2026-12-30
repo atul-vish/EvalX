@@ -1,6 +1,7 @@
 """The evalx command, run the way a person runs it, with the models replaced."""
 
 import json
+import os
 import runpy
 import sys
 
@@ -91,6 +92,19 @@ def test_a_new_version_needs_only_a_line_of_configuration(rag, project):
     folder = project / "reruns/wide-search (k5)"
     rows = read_rows(folder / "resultswide-search.jsonl")
     assert {len(row["context"]) for row in rows} == {5}
+
+
+def test_only_the_rag_systems_own_key_is_used(project, v2_answers, judge, monkeypatch, tmp_path_factory):
+    own = tmp_path_factory.mktemp("rag_system") / ".env"
+    own.write_text("GOOGLE_API_KEY=own\n")
+    monkeypatch.setattr("evalx.keys.RAG_ENV", own)
+    (project / ".env").write_text("GOOGLE_API_KEY=parent\n")
+    (project / "pdfs/.env").write_text("GOOGLE_API_KEY=current\n")
+    monkeypatch.chdir(project / "pdfs")
+
+    assert main(["score", "v2", "--yes"]) == 0
+
+    assert os.environ["GOOGLE_API_KEY"] == "own"
 
 
 def test_command_works_from_a_subfolder(project, v2_answers, judge, monkeypatch):

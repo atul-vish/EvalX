@@ -4,9 +4,7 @@ import argparse
 import os
 import sys
 
-from dotenv import find_dotenv, load_dotenv
-
-from . import answers, checks, compare, report, score
+from . import answers, checks, compare, keys, report, score
 from .config import EvalxError, load_project
 
 # Rough model calls per question, for the warning before a paid step.
@@ -74,10 +72,13 @@ def execute(args):
     project = load_project()
     versions = project.choose(args.versions)
 
-    # The RAG and DeepEval look for the PDF and .env in the current folder.
+    # Must come before DeepEval or the RAG is imported: both read the key then.
+    has_key = keys.load_keys(keys.RAG_ENV)
+    if not has_key and args.command in ("all", "run", "score"):
+        print(f"evalx: no Google key in {keys.RAG_ENV}", file=sys.stderr)
+
+    # The RAG and DeepEval use files in the current folder.
     os.chdir(project.root)
-    # Also finds the .env of the folder above, for a project inside another.
-    load_dotenv(find_dotenv(usecwd=True))
 
     if args.command in ("all", "run", "score"):
         calls = count_paid_calls(project, versions, args.command)

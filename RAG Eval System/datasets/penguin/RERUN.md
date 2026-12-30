@@ -12,9 +12,9 @@ uv run evalx all
 ```
 
 It says how many model calls are left and asks before making them. A full run of
-all three versions is about 1,700 Gemini calls: 264 for the answers and 1,452
+all three versions is about 940 Gemini calls: 144 for the answers and 792
 for the scores, plus a few embedding calls. At about 500 free calls a day that
-takes about 4 days. The company policies in `RAG Eval System/datasets/company_policy/` use the same daily limit.
+takes about 2 days. The company policies in `RAG Eval System/datasets/company_policy/` use the same daily limit.
 
 Every answer and score is saved as it is made. If the run stops, for example
 because the daily limit is used up, run the same command again the next day and
@@ -29,7 +29,7 @@ compared.
   chunks, and all of them are scored. `searches` lists each search.
 - If the model answers without searching, faithfulness and contextual relevancy
   are left empty for that question and counted as `unevaluated`.
-- The test set has 44 questions and the PDF has only 10 chunks, so treat small
+- The test set has 24 questions (to restore all 44, set aside `eval_dataset.jsonl` and `reruns/`, then rename `eval_dataset_44.jsonl` and `reruns_44_questions/` to those names) and the PDF has only 10 chunks, so treat small
   differences between versions as noise.
 - If you change `eval_dataset.jsonl`, `evalx` refuses to mix the old answers
   with the new questions. Rename `reruns/` to start again.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>EvalX</title>
-<meta name="claude:search" content="EvalX results app for comparing versions of a RAG system. A bright 3D scoring platform opens the page, followed by a results workspace with a recommended version, bars for faithfulness, relevancy and correctness, and a list of test questions with every score and answer. Also lists past runs and planned agent evaluation.">
+<meta name="claude:search" content="EvalX results app for comparing versions of a RAG system. A bright 3D scoring platform opens the page, followed by a results workspace with a recommended version, bars for faithfulness, relevancy and correctness, and a list of test questions with every score and answer. Also shows agent evaluation: refund checks, metric scores, each case with its tool calls, and past runs.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -144,10 +144,6 @@ select:focus-visible,summary:focus-visible,button:focus-visible{outline:3px soli
 .run p{margin-top:6px}
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border:0;border-radius:4px;background:var(--ink);color:var(--white);font:600 16px var(--body);cursor:pointer}
 .btn:hover{background:var(--blue)}
-.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:2px;margin-top:32px;border-radius:6px;overflow:hidden}
-.plan div{padding:26px;background:var(--coral);color:var(--ink)}
-.plan h2{margin:0 0 8px;font-size:24px}
-.plan p{margin:0;color:var(--ink);font-size:16px}
 @media (max-width:900px){.verdict,.metrics{grid-template-columns:minmax(0,1fr)}main.page{padding-top:24px}}
 @media (max-width:600px){
   .q summary{grid-template-columns:minmax(0,1fr);padding:12px 16px}
@@ -187,6 +183,23 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
 .scroll tbody tr{border-top:1px solid #DCE8F6}
 .scroll td.bad,.answers p.miss{color:#B3260B;font-weight:600}
 .answers p{overflow-wrap:anywhere}
+.bar.one{grid-template-columns:minmax(0,1fr) 44px 84px}
+.metric p{font-size:15px}
+.answers p.text{white-space:pre-wrap}
+input[type=date]{min-height:44px;padding:0 14px;border:1px solid rgba(10,26,51,.3);border-radius:6px;background:var(--white);color:var(--ink);font:500 16px var(--body)}
+input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.turn{margin:0 0 16px;padding:20px 24px;border-radius:6px;background:var(--white)}
+.page .turn p{margin:0 0 14px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.turn ol{overflow-wrap:anywhere}
+.scroll td button{min-height:44px;padding:0 14px;border:1px solid rgba(10,26,51,.3);border-radius:6px;background:var(--white);color:var(--ink);font:500 15px var(--body);cursor:pointer}
+.scroll td button:hover{background:#EEF5FF}
+.why{margin-top:20px}
+.why div{display:grid;grid-template-columns:180px 84px minmax(0,1fr);gap:4px 16px;padding:12px 0;border-top:1px solid #DCE8F6;font-size:15px}
+.why b{font-weight:600}
+.why .n{font-weight:600;font-variant-numeric:tabular-nums}
+.why .bad{color:#B3260B}
+.why p{margin:0;font-size:15px;white-space:pre-line;overflow-wrap:anywhere}
+@media (max-width:600px){.why div{grid-template-columns:minmax(0,1fr) auto}.why p{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -202,7 +215,11 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
 <a href="#questions" data-for="rag">Questions</a>
 <a href="#playground" hidden>Playground</a>
 <a href="#runs" data-for="rag">Past runs</a>
-<a href="#agent" data-for="agent">Agent evaluation</a>
+<a href="#agent" data-for="agent">Overview</a>
+<a href="#agentscores" data-for="agent">Scores</a>
+<a href="#agentcases" data-for="agent">Cases</a>
+<a href="#agentplay" hidden>Playground</a>
+<a href="#agentruns" data-for="agent">Past runs</a>
 </nav>
 </header>
 
@@ -217,7 +234,7 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
 <span class="arrow" aria-hidden="true">&rarr;</span>
 </a>
 <a class="choice agent" href="#agent" data-focus="1">
-<div><small>AI AGENT</small><strong>Evaluate an AI agent</strong><span class="sub">Planned: tool calls and task success</span></div>
+<div><small>AI AGENT</small><strong>Evaluate an AI agent</strong><span class="sub">Refund checks, tool calls and task success</span></div>
 <span class="arrow" aria-hidden="true">&rarr;</span>
 </a>
 </div>
@@ -228,7 +245,7 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
 <div class="fallback"></div>
 <div class="legend">
 <span><i style="background:var(--blue)"></i><b id="legend-rag">RAG metric scores</b></span>
-<span><i style="background:var(--coral)"></i>Agent metrics, planned</span>
+<span><i style="background:var(--coral)"></i><b id="legend-agent">Agent metric scores</b></span>
 </div>
 </div>
 </main>
@@ -260,14 +277,30 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
 </main>
 
 <main class="wrap page" data-view="agent" hidden>
-<h1 tabindex="-1">Agent evaluation is planned</h1>
-<p>EvalX cannot test agents yet. This page is a plan, and nothing here runs.</p>
-<p id="agent-source">Agent tests will live in the AI Agent Eval System folder.</p>
-<div class="plan">
-<div><h2>Task success</h2><p>Did the agent finish the job it was given?</p></div>
-<div><h2>Tool calls</h2><p>Did it pick the right tools and pass them the right values?</p></div>
-<div><h2>Steps taken</h2><p>Did it get there without extra or repeated steps?</p></div>
+<h1 id="agent-title" tabindex="-1">Loading results</h1>
+<p id="agent-note"></p>
+<div id="agent-body"></div>
+</main>
+
+<main class="wrap page" data-view="agentplay" hidden>
+<h1 tabindex="-1">Talk to the agent</h1>
+<p>You play the customer. Each message makes several Gemini calls from the agent's quota, and no real refund is sent. The purchases are free to read.</p>
+<form id="talk" class="play">
+<div class="tools">
+<label for="talk-today">The agent's date for today</label><input id="talk-today" type="date" required>
 </div>
+<div id="talk-log" aria-live="polite"></div>
+<label for="talk-q">Customer message</label>
+<textarea id="talk-q" rows="3" maxlength="500" required placeholder="I am user126, I would like a refund for the backpack"></textarea>
+<div class="tools">
+<button class="btn" type="submit">Send</button>
+<button class="btn quiet" type="button" id="talk-new">New conversation</button>
+<span id="talk-status" role="status"></span>
+</div>
+</form>
+<h2>Sample purchases</h2>
+<p>Refunds are allowed up to 30 days after purchase. Choose an item to write a request for it.</p>
+<div id="talk-users"></div>
 </main>
 
 <main class="wrap page" data-view="runs" hidden>
@@ -279,6 +312,7 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
 <footer class="wrap">
 <span data-for="home">EvalX &middot; Evaluation for RAG systems and AI agents</span>
 <span id="source" data-for="rag"></span>
+<span data-for="agent">Agent results come from the AI Agent Eval System folder</span>
 </footer>
 </div>
 
@@ -354,10 +388,11 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
   cluster(-3.2, matBlue, -1, 0.4);
   cluster(1.22, matCoral, 1, 2.1);
 
-  // Blue pillars show real scores: a column per metric, a row per version.
-  window.showScores = function (rows) {
+  // Pillars show real scores. Blue (side -1): a column per metric, a row per
+  // version. Coral (side 1): one pillar per metric, four to a row.
+  window.showScores = function (rows, side) {
     pillars.forEach(function (p) {
-      if (p.side > 0) return;
+      if (p.side !== side) return;
       var s = rows[p.row] && rows[p.row][p.metric];
       p.m.visible = p.c.visible = typeof s === 'number';
       if (p.m.visible) p.t = 0.2 + 2.2 * s;
@@ -779,22 +814,288 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
     }) : [el('p', '', 'No saved runs were found.')]);
   }
 
+  // Agent evaluation: one agent, many saved runs. Newest first.
+  var AGENT_METRICS = {
+    task_completion: ['Task completion', 'Did the agent do what was asked, under the rules?'],
+    step_efficiency: ['Step efficiency', 'Did it get there without needless steps?'],
+    plan_quality: ['Plan quality', 'Was the plan good? This agent often states no plan, and those cases are left out.'],
+    plan_adherence: ['Plan adherence', 'Did it follow its plan? Cases without a plan are left out.'],
+    argument_correctness: ['Argument correctness', 'Were the tool inputs right for the request?'],
+    tool_correctness: ['Tool correctness', 'Were the expected tools called? Extra tools are not marked down here. The refund checks catch a forbidden refund.'],
+    answer_correctness: ['Answer correctness', 'Does the answer agree with the expected one?']
+  };
+  var agentRuns, agentShown, agentFilter = 'all';
+
+  function metricName(key) { return AGENT_METRICS[key] ? AGENT_METRICS[key][0] : key.replace(/_/g, ' '); }
+  function when(run) {
+    return new Date(run.created).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  function model(name) { return name.split(':').pop(); }
+  function count(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function agentScored(run) { return Object.keys(run.metrics).length > 0; }
+  function threshold(run, key) {
+    var row = run.runs.find(function (c) { return c.scores[key]; });
+    return row ? row.scores[key].threshold : 0;
+  }
+  function runLine(run) {
+    return 'Agent: ' + model(run.agent_model) + '. ' + (run.judge_model ? 'Judge: ' + model(run.judge_model) + '.' : 'No AI judge was used.');
+  }
+
+  function agentOverview(run) {
+    var wrong = run.runs.filter(function (c) { return c.problems.length; });
+    // A case where the agent crashed or hit a limit says nothing about its refunds.
+    var bad = wrong.filter(function (c) { return !c.error; }).length, unrun = wrong.length - bad;
+    var keys = Object.keys(run.metrics);
+    var lead = el('div', 'lead' + (wrong.length ? ' open' : ''), [el('div', '', el('strong', '', run.checks_passed + '/' + run.cases)),
+      el('span', '', 'cases passed the refund checks: the right ticket, or none, and the right amount in the answer. These checks use no AI judge.')]);
+    var parts = [el('div', 'verdict', [lead, el('div', 'ranks', keys.length ? keys.map(function (k) {
+      var m = run.metrics[k];
+      return el('div', 'rank', [el('b', '', metricName(k)), el('span', 'n', m.scored ? m.passed + ' of ' + m.scored + ' pass' : 'Not scored'),
+        track(m.scored ? m.passed / m.scored : 0, COLOURS[1])]);
+    }) : [el('p', '', 'This run used the refund checks only, so it has no AI scores.')])])];
+    if (wrong.length) parts.push(el('h2', '', 'What went wrong'), el('div', 'qs', wrong.map(function (c) { return agentCase(run, c); })));
+    return {
+      title: [bad && 'The agent got ' + count(bad, 'refund case', 'refund cases') + ' wrong', unrun && count(unrun, 'case', 'cases') + ' did not run'].filter(Boolean).join(', ') || 'The agent handled every refund correctly',
+      note: runLine(run) + ' Purchases are judged as if today were ' + run.reference_date + '.',
+      parts: parts
+    };
+  }
+
+  function agentScores(run) {
+    var keys = Object.keys(run.metrics);
+    return {
+      title: 'Scores',
+      note: keys.length ? 'Average score for each metric. The dark line marks its pass score.' : 'This run used the refund checks only, so it has no AI scores.',
+      parts: keys.length ? [el('div', 'metrics', keys.map(function (k) {
+        var m = run.metrics[k], bar = track(m.average, COLOURS[1]), missing = m.cases - m.scored - m.not_applicable;
+        bar.style.setProperty('--pass', threshold(run, k) * 100 + '%');
+        var left = [m.not_applicable && count(m.not_applicable, 'case', 'cases') + ' with no plan', missing && count(missing, 'case', 'cases') + ' not scored'].filter(Boolean);
+        return el('div', 'metric', [el('h3', '', metricName(k)), el('div', 'bar one', [bar, el('span', 'n', m.scored ? num(m.average) : ''),
+          el('span', 'p' + (m.scored && m.passed < m.scored / 2 ? ' bad' : ''), m.scored ? m.passed + '/' + m.scored + ' pass' : 'Not scored')]),
+          el('p', '', (AGENT_METRICS[k] ? AGENT_METRICS[k][1] : '') + (left.length ? ' ' + left.join(', ') + '.' : ''))]);
+      }))] : []
+    };
+  }
+
+  function argument(value) {
+    if (Array.isArray(value)) return value.map(argument).join(', ');
+    if (value && typeof value === 'object') return Object.keys(value).length === 1 && value.name ? String(value.name) : JSON.stringify(value);
+    return String(value);
+  }
+
+  function agentCase(run, c) {
+    var keys = Object.keys(c.scores), scored = keys.filter(function (k) { return c.scores[k].passed !== null; });
+    var passed = scored.filter(function (k) { return c.scores[k].passed; }).length;
+    var marks = [el('span', c.problems.length ? 'bad' : '', c.error ? 'Did not run' : c.problems.length ? 'Refund wrong' : 'Refund right')];
+    if (scored.length) marks.push(el('span', passed < scored.length ? 'bad' : '', passed + '/' + scored.length + ' metrics'));
+    var tools = c.tools_called.map(function (t) {
+      var args = Object.keys(t.args || {}).map(function (k) { return k + ': ' + argument(t.args[k]); }).join('; ');
+      return el('li', '', [el('b', '', t.name.replace(/_/g, ' ')), args ? ' (' + args + ')' : '']);
+    });
+    var did = el('div', '', [el('h4', '', 'Tools it called'), tools.length ? el('ol', '', tools) : el('p', '', 'None.')]);
+    var said = el('div', '', [el('h4', '', 'What it answered'), el('p', 'text', c.answer || 'No answer.')]);
+    did.style.setProperty('--c', COLOURS[1]);
+    said.style.setProperty('--c', COLOURS[3]);
+    if (c.error) said.append(el('p', 'miss', c.error));
+    else c.problems.forEach(function (p) { said.append(el('p', 'miss', 'Problem: ' + p)); });
+    var why = keys.map(function (k) {
+      var s = c.scores[k];
+      return el('div', '', [el('b', '', metricName(k)),
+        el('span', 'n' + (s.passed === false ? ' bad' : ''), s.not_applicable ? 'No plan' : s.passed === null ? 'Not scored' : num(s.score)),
+        el('p', '', s.not_applicable ? 'The agent stated no plan, so there was nothing to score.' : (s.error || s.reason || '').replace(/^\[\s*|\s*\]\s*$/g, ''))]);
+    });
+    return el('details', 'q', [el('summary', '', [el('span', '', c.input), el('div', 'marks', marks)]),
+      el('div', 'detail', [el('div', 'answers', [did, said])].concat(why.length ? [el('div', 'why', why)] : []))]);
+  }
+
+  function agentCases(run) {
+    var list = el('div', 'qs'), shownCount = el('span', ''), pick = el('select'), lab = el('label', '', 'Show');
+    pick.id = lab.htmlFor = 'agent-filter';
+    function low(c, k) { return !!c.scores[k] && c.scores[k].passed === false; }
+    option(pick, 'all', 'All cases');
+    option(pick, 'refund', 'Failed the refund checks');
+    if (agentScored(run)) option(pick, 'any', 'Failed any metric');
+    Object.keys(run.metrics).forEach(function (k) { option(pick, k, 'Failed ' + metricName(k).toLowerCase()); });
+    function draw() {
+      var keep = run.runs.filter(function (c) {
+        if (agentFilter === 'all') return true;
+        if (agentFilter === 'refund') return c.problems.length > 0;
+        return agentFilter === 'any' ? Object.keys(c.scores).some(function (k) { return low(c, k); }) : low(c, agentFilter);
+      });
+      shownCount.textContent = keep.length + ' of ' + count(run.runs.length, 'case', 'cases');
+      list.replaceChildren.apply(list, keep.length ? keep.map(function (c) { return agentCase(run, c); })
+        : [el('p', 'detail', 'No case matches this filter.')]);
+    }
+    pick.value = agentFilter;
+    pick.addEventListener('change', function () { agentFilter = pick.value; draw(); });
+    draw();
+    return {
+      title: 'Cases',
+      note: 'Each case is one customer request. Open it to see the tools the agent called, its answer and the reason for each score.',
+      parts: [el('div', 'tools', [lab, pick, shownCount]), list]
+    };
+  }
+
+  function openAgentRun(run) { agentShown = run; agentFilter = 'all'; }
+
+  function agentHistory() {
+    var keys = Object.keys(AGENT_METRICS).filter(function (k) { return agentRuns.some(function (r) { return r.metrics[k]; }); });
+    function row(name, cell) {
+      return el('tr', '', [el('th', '', name)].concat(agentRuns.map(function (r) { var c = cell(r); return el('td', c[1] ? 'bad' : '', c[0]); })));
+    }
+    var sizes = agentRuns.some(function (r) { return r.cases !== agentRuns[0].cases; });
+    return {
+      title: 'Past runs',
+      note: 'Average scores, newest run first. Red marks a failed refund check or an average below the pass score.' +
+        (sizes ? ' The runs do not all have the same number of cases, so compare them with care.' : ''),
+      parts: [el('div', 'scroll', el('table', '', [
+        el('thead', '', el('tr', '', [el('th', '', 'Check')].concat(agentRuns.map(function (r) { return el('th', '', when(r)); })))),
+        el('tbody', '', [row('Refund checks passed', function (r) { return [r.checks_passed + '/' + r.cases, r.checks_passed < r.cases]; })].concat(keys.map(function (k) {
+          return row(metricName(k), function (r) {
+            var m = r.metrics[k];
+            return m && m.scored ? [num(m.average), m.average < threshold(r, k)] : ['Not scored', false];
+          });
+        })))]))].concat(agentRuns.map(function (r) {
+          var open = el('button', 'btn', 'Open results');
+          open.type = 'button';
+          open.addEventListener('click', function () { openAgentRun(r); location.hash = 'agent'; });
+          return el('section', 'run', [el('div', '', [el('h2', '', when(r)), el('p', '', r.checks_passed + ' of ' + r.cases + ' cases passed the refund checks. ' + runLine(r))]), open]);
+        }))
+    };
+  }
+
+  var AGENT_TABS = { agent: agentOverview, agentscores: agentScores, agentcases: agentCases, agentruns: agentHistory };
+
+  function drawAgent(tab) {
+    if (agentRuns === undefined) return;
+    var body = $('agent-body');
+    if (!agentRuns.length) {
+      $('agent-title').textContent = 'No results yet';
+      $('agent-note').textContent = 'Run "uv run python evaluations/eval_all.py" in the AI Agent Eval System folder, then reload this page.';
+      body.replaceChildren();
+      return;
+    }
+    var view = AGENT_TABS[tab](agentShown);
+    $('agent-title').textContent = view.title;
+    $('agent-note').textContent = view.note;
+    var tools = [];
+    if (tab !== 'agentruns' && agentRuns.length > 1) {
+      var pick = el('select'), lab = el('label', '', 'Run');
+      pick.id = lab.htmlFor = 'agent-run';
+      agentRuns.forEach(function (r) { option(pick, r.id, when(r) + ', ' + count(r.cases, 'case', 'cases')); });
+      pick.value = agentShown.id;
+      pick.addEventListener('change', function () {
+        openAgentRun(agentRuns[pick.selectedIndex]);
+        drawAgent(tab);
+        $('agent-run').focus();
+      });
+      tools.push(el('div', 'tools', [lab, pick]));
+    }
+    body.replaceChildren.apply(body, tools.concat(view.parts));
+  }
+
+  // The agent playground. The server keeps the conversation; this keeps its id.
+  var thread = null, talkRound = 0;
+
+  function showTurn(message, data) {
+    var tools = data.tools.map(function (t) {
+      var args = Object.keys(t.args || {}).map(function (k) { return k + ': ' + argument(t.args[k]); }).join('; ');
+      return el('li', '', [el('b', '', t.name.replace(/_/g, ' ')), args ? ' (' + args + ')' : '',
+        t.result == null ? '' : el('div', '', 'Returned: ' + t.result)]);
+    });
+    var did = el('div', '', [el('h4', '', 'Tools it called'), tools.length ? el('ol', '', tools) : el('p', '', 'None.')]);
+    var said = el('div', '', [el('h4', '', 'What it answered'), el('p', '', data.answer),
+      el('p', '', data.open ? 'It is waiting for your reply.' : 'It has made its decision.')]);
+    did.style.setProperty('--c', COLOURS[1]);
+    said.style.setProperty('--c', COLOURS[3]);
+    $('talk-log').append(el('div', 'turn', [el('p', '', [el('b', '', 'Customer: '), message]), el('div', 'answers', [did, said])]));
+  }
+
+  function newTalk() {
+    thread = null; talkRound++;
+    $('talk-log').replaceChildren();
+    $('talk-status').textContent = '';
+    $('talk').querySelector('[type=submit]').disabled = false;
+  }
+  $('talk-new').addEventListener('click', function () { newTalk(); $('talk-q').focus(); });
+  $('talk-today').addEventListener('change', function () { newTalk(); drawUsers(); });
+
+  var users = {};
+  function drawUsers() {
+    var today = Date.parse($('talk-today').value);
+    var rows = [];
+    Object.keys(users).forEach(function (user) {
+      Object.keys(users[user]).forEach(function (item) {
+        var p = users[user][item], age = Math.round((today - Date.parse(p.date)) / 86400000);
+        var use = el('button', '', item);
+        use.type = 'button';
+        use.addEventListener('click', function () {
+          $('talk-q').value = 'I am ' + user + ', I would like a refund for the ' + item;
+          $('talk-q').focus();
+        });
+        rows.push(el('tr', '', [el('th', '', user), el('td', '', use), el('td', '', String(p.price) + '$'), el('td', '', p.date),
+          el('td', '', isNaN(age) ? '' : age < 0 ? 'After today' : count(age, 'day', 'days') + ' old')]));
+      });
+    });
+    $('talk-users').replaceChildren(el('div', 'scroll', el('table', '', [
+      el('thead', '', el('tr', '', ['Customer', 'Item', 'Price', 'Bought', 'Age'].map(function (h) { return el('th', '', h); }))),
+      el('tbody', '', rows)])));
+  }
+
+  $('talk').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var message = $('talk-q').value, round = talkRound, send = $('talk').querySelector('[type=submit]');
+    send.disabled = true;
+    $('talk-status').textContent = 'The agent is working. The free limit can make this take a minute or more.';
+    fetch('api/agent-ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: message, today: $('talk-today').value, thread: thread })
+    }).then(function (r) {
+      return r.json().then(function (data) { if (!r.ok) throw new Error(data.error); return data; });
+    }).then(function (data) {
+      if (round !== talkRound) return; // A new conversation was started meanwhile.
+      thread = data.thread;
+      showTurn(message, data);
+      $('talk-q').value = '';
+      $('talk-status').textContent = data.seconds + ' seconds';
+      send.disabled = false;
+    }).catch(function (error) {
+      if (round !== talkRound) return;
+      // A half-finished turn cannot be continued.
+      thread = null;
+      $('talk-status').textContent = (error.message || 'EvalX could not be reached.') + ' Your next message starts a new conversation.';
+      send.disabled = false;
+    });
+  });
+  load('api/agent-playground').then(function (data) {
+    users = data.users;
+    if (!Object.keys(users).length) return;
+    var now = new Date();
+    $('talk-today').value = data.today || new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    drawUsers();
+    document.querySelector('nav a[href="#agentplay"]').dataset.for = 'agent';
+    route();
+  }).catch(function () {});
+
   function route() {
     var hash = location.hash.slice(1), tab = TABS.hasOwnProperty(hash);
-    var name = tab ? 'rag' : hash;
+    var agentTab = AGENT_TABS.hasOwnProperty(hash);
+    var name = tab ? 'rag' : agentTab ? 'agent' : hash;
     if (!/^[a-z]+$/.test(name) || !document.querySelector('[data-view="' + name + '"]')) name = 'home';
     // RAG and agent evaluation are separate: each shows only its own links.
-    var system = name === 'home' || name === 'agent' ? name : 'rag';
+    var system = name === 'agentplay' ? 'agent' : name === 'home' || name === 'agent' ? name : 'rag';
     document.querySelectorAll('[data-for]').forEach(function (n) { n.hidden = n.dataset.for.split(' ').indexOf(system) < 0; });
     document.querySelector('.app').classList.toggle('side', name !== 'home');
     document.querySelectorAll('[data-view]').forEach(function (v) { v.hidden = v.dataset.view !== name; });
     document.querySelectorAll('nav a').forEach(function (a) {
-      if (a.hash === '#' + (tab ? hash : name)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (a.hash === '#' + (tab || agentTab ? hash : name)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     // On a phone the menu scrolls sideways; keep the open tab in view.
     var open = document.querySelector('nav a[aria-current]');
     if (open) open.scrollIntoView({ block: 'nearest', inline: 'center' });
     if (tab) drawRun(hash);
+    if (agentTab) drawAgent(hash);
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
@@ -861,12 +1162,20 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
     route();
   }).catch(function () {});
 
-  // Only the local server has this. Elsewhere the sentence in the page stays.
   load('api/agent').then(function (data) {
-    $('agent-source').textContent = data.datasets.length
-      ? 'Found in AI Agent Eval System/datasets: ' + data.datasets.join(', ') + '. EvalX cannot score them yet.'
-      : 'This page reads the AI Agent Eval System folder. It has no datasets yet.';
-  }).catch(function () {});
+    agentRuns = data.runs;
+    openAgentRun(agentRuns[0]);
+    var latest = agentRuns.find(agentScored);
+    if (latest && window.showScores) {
+      var scores = Object.keys(latest.metrics).map(function (k) { return latest.metrics[k].average; });
+      window.showScores([scores.slice(0, 4), scores.slice(4)], 1);
+      $('legend-agent').textContent = 'Agent scores, latest scored run';
+    }
+    route();
+  }).catch(function () {
+    $('agent-title').textContent = 'Results could not be loaded';
+    $('agent-note').textContent = 'Start the page with "uv run python evalx_web.py" and reload.';
+  });
   // The local server answers api/runs. The shared preview carries runs.json.
   load('api/runs').catch(function () { return load('runs.json'); }).then(function (data) {
     runs = data.runs;
@@ -876,7 +1185,7 @@ summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointe
     if (scene && window.showScores) {
       window.showScores(scene.versions.filter(function (v) { return v.scored; }).map(function (v) {
         return Object.keys(scene.metrics).map(function (k) { return v.metrics[k].average_score; });
-      }));
+      }), -1);
       $('legend-rag').textContent = 'RAG scores, ' + scene.dataset;
     }
     drawList(); route();

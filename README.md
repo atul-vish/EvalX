@@ -27,3 +27,8 @@ and makes one Gemini call each time you choose "Get answer".
 ## Test
 
 `uv run pytest`, from this folder, uses stand-ins for the models, so it needs no key and costs nothing.
+
+## Keys
+
+RAG evaluation and the RAG playground use only the Google key in `RAG Eval System/.env`.
+A `.env` in this folder is not used. Git ignores both.

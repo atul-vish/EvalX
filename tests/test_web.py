@@ -162,9 +162,21 @@ def test_each_page_reads_only_its_own_system(tmp_path):
         folder = system / "datasets" / name
         folder.mkdir(parents=True)
         (folder / "evalx.toml").write_text("[versions]\nv1 = { retriever_k = 3 }\n", "utf-8")
+        (system / "results").mkdir()
+        (system / "results" / f"agent_eval_{name}.json").write_text('{"cases": 7}', "utf-8")
 
     assert [p.name for p in evalx_web.find_projects(rag)] == ["penguin"]
-    assert evalx_web.agent_datasets(agent) == ["booking_agent"]
+    assert evalx_web.load_agent_runs(agent) == [{"id": "agent_eval_booking_agent", "cases": 7}]
+
+
+def test_agent_runs_are_newest_first_and_skip_a_half_written_file(tmp_path):
+    assert evalx_web.load_agent_runs(tmp_path) == []
+
+    (tmp_path / "results").mkdir()
+    for name, text in (("20261229_1", '{"cases": 7}'), ("20261230_1", '{"cases": 20}'), ("20261231_1", '{"ca')):
+        (tmp_path / "results" / f"agent_eval_{name}.json").write_text(text, "utf-8")
+
+    assert [r["cases"] for r in evalx_web.load_agent_runs(tmp_path)] == [20, 7]
 
 
 def test_the_real_system_folders_are_connected():
@@ -181,7 +193,7 @@ def test_server_only_gives_the_page_and_the_results(project):
     try:
         assert b"EvalX" in urllib.request.urlopen(base + "/").read()
         assert json.load(urllib.request.urlopen(base + "/api/runs")) == {"runs": []}
-        assert json.load(urllib.request.urlopen(base + "/api/agent")) == {"datasets": []}
+        assert json.load(urllib.request.urlopen(base + "/api/agent")) == {"runs": []}
         for path in ("/.env", "/../.env", "/evalx.toml"):
             with pytest.raises(urllib.error.HTTPError, match="404"):
                 urllib.request.urlopen(base + path)
@@ -286,3 +298,99 @@ def test_bad_playground_input_is_refused(playground, change):
 )
 def test_other_websites_cannot_spend_model_calls(playground, headers):
     assert playground("/api/answer", ASK, headers)[0] == 403
+
+
+FAKE_AGENT = """
+import os
+from types import SimpleNamespace as NS
+
+history = {}
+
+
+class Agent:
+    def invoke(self, value, config):
+        text = value["messages"][0]["content"]
+        if text == "fail":
+            raise RuntimeError("429 quota, key=abc")
+        print("noise on stdout")
+        messages = history.setdefault(config["configurable"]["thread_id"], [])
+        call = {"name": "get_today_date", "args": {}, "id": "1"}
+        messages += [
+            NS(type="human", content=text),
+            NS(type="ai", tool_calls=[call, {"name": "Answer", "args": {}, "id": "2"}]),
+            NS(type="tool", tool_call_id="1", content=os.environ["REFUND_TODAY"]),
+        ]
+        turns = sum(m.type == "human" for m in messages)
+        reply = NS(answer=f"turn {turns}", conversation=True)
+        return {"messages": messages, "structured_response": reply}
+
+
+agent = Agent()
+"""
+
+
+@pytest.fixture
+def agent_page(tmp_path):
+    """A running server over a stand-in agent."""
+    (tmp_path / "agent").mkdir()
+    (tmp_path / "agent" / "agent.py").write_text(FAKE_AGENT, "utf-8")
+    (tmp_path / "agent" / "data.py").write_text(
+        'users_data = {"user1": {"pen": {"price": 7, "date": "2026-10-03"}}}', "utf-8"
+    )
+    server = evalx_web.make_server(tmp_path, tmp_path, 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}"
+
+    def call(path, body=None, headers=None):
+        request = urllib.request.Request(
+            base + path,
+            None if body is None else json.dumps(body).encode(),
+            {"Content-Type": "application/json", **(headers or {})},
+        )
+        try:
+            with urllib.request.urlopen(request) as response:
+                return response.status, json.load(response)
+        except urllib.error.HTTPError as error:
+            return error.code, json.loads(error.read() or b"{}")
+
+    call.process = server.RequestHandlerClass.agent_process
+    yield call
+    call.process.stop()
+    server.shutdown()
+    server.server_close()
+
+
+TALK = {"message": "Refund my pen", "today": "2026-10-15", "thread": None}
+
+
+def test_the_agent_playground_keeps_the_conversation(agent_page):
+    assert agent_page("/api/agent-playground")[1]["users"]["user1"]["pen"]["price"] == 7
+    assert agent_page.process.process is None  # Opening the page starts no agent.
+
+    _, first = agent_page("/api/agent-ask", TALK)
+    _, second = agent_page("/api/agent-ask", {**TALK, "thread": first["thread"]})
+    _, other = agent_page("/api/agent-ask", TALK)
+
+    assert [first["answer"], second["answer"], other["answer"]] == ["turn 1", "turn 2", "turn 1"]
+    assert second["tools"] == [{"name": "get_today_date", "args": {}, "result": "2026-10-15"}]
+
+
+def test_the_agent_playground_reports_failures_without_details(agent_page):
+    status, data = agent_page("/api/agent-ask", {**TALK, "message": "fail"})
+    assert status == 400 and "limit" in data["error"] and "abc" not in data["error"]
+
+    status, data = agent_page("/api/agent-ask", {**TALK, "thread": "forgotten"})
+    assert status == 400 and "new one" in data["error"]
+
+
+@pytest.mark.parametrize(
+    "change", [{"message": " "}, {"message": "x" * 501}, {"today": "soon"}, {"thread": 5}]
+)
+def test_bad_agent_input_never_reaches_the_agent(agent_page, change):
+    assert agent_page("/api/agent-ask", {**TALK, **change})[0] == 400
+    assert agent_page.process.process is None
+
+
+def test_other_websites_cannot_talk_to_the_agent(agent_page):
+    assert agent_page("/api/agent-ask", TALK, {"Host": "evil.example"})[0] == 403
+    assert agent_page.process.process is None

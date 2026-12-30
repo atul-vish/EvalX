@@ -1,12 +1,9 @@
 from pathlib import Path
 
-from dotenv import load_dotenv
 from .file_reader import extract_paragraphs
 from .retry import with_retries
 from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
-
-load_dotenv()
 
 EMBEDDING_MODEL = "gemini-embedding-001"
 

@@ -1,11 +1,15 @@
-"""The penguin test set: 20 first questions and 24 harder ones."""
+"""The penguin test set: all 44 questions, and the 24 harder ones in use."""
 
 from collections import Counter
 
 from conftest import PENGUIN
 from test_cli import read_rows
 
-ROWS = read_rows(PENGUIN / "eval_dataset.jsonl")
+ROWS = read_rows(PENGUIN / "eval_dataset_44.jsonl")
+
+
+def test_questions_in_use_are_the_harder_ones():
+    assert read_rows(PENGUIN / "eval_dataset.jsonl") == ROWS[20:]
 
 
 def test_first_questions_are_the_ones_in_the_saved_record():

@@ -114,8 +114,16 @@ def no_network(monkeypatch):
 
     monkeypatch.setattr(socket.socket, "connect", refuse)
     monkeypatch.setattr(socket, "getaddrinfo", refuse)
-    for key in ("OPENAI_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY"):
+    for key in ("OPENAI_API_KEY", "GEMINI_API_KEY"):
         monkeypatch.delenv(key, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def no_real_key(monkeypatch, tmp_path):
+    # evalx changes both variables. Setting them here restores them after the test.
+    monkeypatch.setenv("GOOGLE_API_KEY", "not-a-real-key")
+    monkeypatch.setenv("DEEPEVAL_DISABLE_DOTENV", "1")
+    monkeypatch.setattr("evalx.keys.RAG_ENV", tmp_path / "missing" / ".env")
 
 
 CONFIG = """

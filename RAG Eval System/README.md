@@ -10,7 +10,7 @@ and results:
 datasets/
   penguin/                 the penguin PDF
     pdfs/                  the document
-    eval_dataset.jsonl     44 questions
+    eval_dataset.jsonl     24 harder questions (all 44 are in eval_dataset_44.jsonl)
     evalx.toml             versions and judge
     RAG_1/                 the RAG that answers them
     reruns/                new results (made by evalx)
@@ -55,13 +55,14 @@ Add version names to limit a command, such as `uv run evalx score v2`.
 `--yes` skips the question about paid calls.
 
 Both the answers and the scores use Gemini, within its free limits. They need
-`GOOGLE_API_KEY=your-key` in a file named `.env` in the main EvalX folder. Do not commit
-that file. For the penguins, the answer model is set in
+`GOOGLE_API_KEY=your-key` in a file named `.env` in this folder, `RAG Eval System`.
+`GEMINI_API_KEY` works too. No other key is used, not even one in the main EvalX folder,
+a dataset's folder or the terminal. Do not commit that file. For the penguins, the answer model is set in
 `RAG_1/agent.py`, the search model in `RAG_1/indexing.py` and the judge in
 `evalx.toml`.
 
-The penguin `eval_dataset.jsonl` has 44 questions: 20 first ones, and
-24 harder ones with a `type`: `two_passages`, `three_passages`, `similar_facts`
+The penguin `eval_dataset.jsonl` has the 24 harder of 44 questions (to restore all 44, see `datasets/penguin/RERUN.md`),
+each with a `type`: `two_passages`, `three_passages`, `similar_facts`
 or `not_covered`. The first run, with 20 questions and answers by GPT-4o, is
 kept in `datasets/penguin/first_20_questions/`. Run `uv run evalx compare` there to see it again.
 Do not compare its scores with new ones: the questions and the models differ.
@@ -93,7 +94,7 @@ uv run evalx all     # answers and scores with Gemini, within its free limits
 
 The questions about confidential policies are asked twice: by someone who may
 not read them, who must be refused, and by someone who may. Both the answers and
-the scores need `GOOGLE_API_KEY` in the `.env` of the main EvalX folder.
+the scores need `GOOGLE_API_KEY` in the `.env` of the `RAG Eval System` folder.
 
 `evalx check` also counts leaks and wrong policy versions, the share of exact
 facts, search recall, precision and rank, and time and tokens per answer. Edit

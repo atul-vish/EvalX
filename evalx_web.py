@@ -1,19 +1,24 @@
 """Show EvalX results in the browser. Run: uv run python evalx_web.py
 
 It reads the files evalx saves and never changes a result or starts a run.
-Only one thing calls an AI service: the playground's "Get answer" button, for a
-dataset whose evalx.toml has a [playground] section.
+Only two things call an AI service: the RAG playground's "Get answer" button, for a
+dataset whose evalx.toml has a [playground] section, and the agent playground's
+"Send" button.
 """
 
 import argparse
 import json
+import os
+import runpy
+import subprocess
+import sys
 import threading
 import tomllib
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from dotenv import load_dotenv
-
+from evalx import keys
 from evalx.answers import load_rag
 from evalx.compare import build_comparison
 from evalx.config import CONFIG_NAME, METRICS, THRESHOLD, EvalxError, load_project
@@ -26,6 +31,8 @@ PAGE = ROOT / "web" / "index.html"
 # Each evaluation page reads only its own system's folder.
 RAG_SYSTEM = ROOT / "RAG Eval System"
 AGENT_SYSTEM = ROOT / "AI Agent Eval System"
+AGENT_PLAY = ROOT / "agent_play.py"
+AGENT_TIMEOUT = 300  # One message can take several paced model calls.
 
 
 def read_saved_rows(path):
@@ -204,9 +211,84 @@ def load_runs(project):
     return runs
 
 
-def agent_datasets(agent_system):
-    """Folder names only: EvalX cannot score agents yet."""
-    return sorted(p.name for p in agent_system.glob("datasets/*") if p.is_dir())
+def load_agent_runs(agent_system):
+    """Every saved agent evaluation, newest first, as eval_all.py wrote it."""
+    runs = []
+    for path in sorted(agent_system.glob("results/agent_eval_*.json"), reverse=True):
+        try:
+            runs.append({"id": path.stem, **json.loads(path.read_text("utf-8"))})
+        except json.JSONDecodeError:
+            continue  # Being written right now.
+    return runs
+
+
+def agent_playground(agent_system):
+    """The sample customers, and the date the latest saved run was judged on."""
+    data = agent_system / "agent" / "data.py"
+    if not data.exists() or not (data.parent / "agent.py").exists():
+        return {"users": {}}
+    runs = load_agent_runs(agent_system)
+    return {
+        "users": runpy.run_path(str(data))["users_data"],
+        "today": runs[0].get("reference_date") if runs else None,
+    }
+
+
+class AgentProcess:
+    """One agent_play.py, started on the first message. It remembers conversations."""
+
+    def __init__(self, agent_system):
+        self.agent_system = agent_system
+        self.process = None
+        self.lock = threading.Lock()  # One message at a time.
+
+    def ask(self, request):
+        with self.lock:
+            if self.process is None or self.process.poll() is not None:
+                self.process = subprocess.Popen(
+                    [sys.executable, str(AGENT_PLAY), str(self.agent_system)],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    encoding="utf-8",
+                    env={**os.environ, "PYTHONUTF8": "1"},
+                )
+            timer = threading.Timer(AGENT_TIMEOUT, self.process.kill)
+            timer.start()
+            try:
+                self.process.stdin.write(json.dumps(request) + "\n")
+                self.process.stdin.flush()
+                line = self.process.stdout.readline()
+            except OSError:
+                line = ""
+            finally:
+                timer.cancel()
+        if not line:
+            raise EvalxError("The agent stopped. The terminal running EvalX shows why.")
+        reply = json.loads(line)
+        if "error" in reply:
+            raise EvalxError(reply["error"])
+        return reply
+
+    def stop(self):
+        if self.process:
+            self.process.kill()
+            self.process.wait()
+
+
+def ask_agent(agent_process, request):
+    """Check what the page sent before it can cost a model call."""
+    if not agent_playground(agent_process.agent_system)["users"]:
+        raise EvalxError("There is no agent to talk to.")
+    message, today, thread = (request.get(key) for key in ("message", "today", "thread"))
+    if not isinstance(message, str) or not message.strip() or len(message) > MAX_QUESTION:
+        raise EvalxError(f"Type a message of at most {MAX_QUESTION} characters.")
+    try:
+        date.fromisoformat(today)
+    except (TypeError, ValueError):
+        raise EvalxError("Choose the date the agent should treat as today.") from None
+    if thread is not None and not isinstance(thread, str):
+        raise EvalxError("Start a new conversation.")
+    return agent_process.ask({"message": message.strip(), "today": today, "thread": thread})
 
 
 MAX_QUESTION = 500
@@ -265,7 +347,7 @@ def play(rag_system, request, answer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    rag_system = agent_system = None
+    rag_system = agent_system = agent_process = None
 
     def do_GET(self):
         path = self.path.split("?")[0]
@@ -280,12 +362,14 @@ class Handler(BaseHTTPRequestHandler):
                 {"datasets": [{"name": n, "roles": r} for n, (_, r) in offered.items()]}
             )
         elif path == "/api/agent":
-            self.reply_json({"datasets": agent_datasets(self.agent_system)})
+            self.reply_json({"runs": load_agent_runs(self.agent_system)})
+        elif path == "/api/agent-playground":
+            self.reply_json(agent_playground(self.agent_system))
         else:
             self.reply(404, "text/plain; charset=utf-8", b"Not found")
 
     def do_POST(self):
-        if self.path not in ("/api/search", "/api/answer"):
+        if self.path not in ("/api/search", "/api/answer", "/api/agent-ask"):
             return self.reply(404, "text/plain; charset=utf-8", b"Not found")
         # Another website open in the browser must not be able to use this: it
         # cannot send JSON here without permission, and cannot fake the Host.
@@ -306,7 +390,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply_json({"error": "The request could not be read."}, 400)
 
         try:
-            data = play(self.rag_system, request, self.path == "/api/answer")
+            if self.path == "/api/agent-ask":
+                data = ask_agent(self.agent_process, request)
+            else:
+                data = play(self.rag_system, request, self.path == "/api/answer")
         except EvalxError as error:
             return self.reply_json({"error": str(error)}, 400)
         except Exception as error:  # A RAG can fail in its own ways; say which.
@@ -337,7 +424,11 @@ def make_server(rag_system, agent_system, port):
     handler = type(
         "ProjectHandler",
         (Handler,),
-        {"rag_system": rag_system, "agent_system": agent_system},
+        {
+            "rag_system": rag_system,
+            "agent_system": agent_system,
+            "agent_process": AgentProcess(agent_system),
+        },
     )
     return ThreadingHTTPServer(("127.0.0.1", port), handler)
 
@@ -346,7 +437,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
-    load_dotenv(ROOT / ".env")  # The key for "Get answer".
+    keys.load_keys(keys.RAG_ENV)  # The key for "Get answer".
 
     for folder in (RAG_SYSTEM, AGENT_SYSTEM):
         if not folder.is_dir():
