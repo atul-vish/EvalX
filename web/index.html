@@ -42,32 +42,32 @@ nav a[aria-current]{background:var(--ink);color:var(--white);font-weight:600}
 a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 [hidden]{display:none!important}
 main.wrap{flex:1 1 auto;display:flex;flex-wrap:wrap;align-items:stretch;gap:24px 40px;padding:20px 0 12px}
-.copy{flex:1 1 440px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:16px}
-.eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--muted)}
+.copy{flex:1 1 440px;min-width:0;display:flex;flex-direction:column;justify-content:flex-start;gap:16px;padding-top:16px}
+.eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--ink);margin-bottom:-8px}
 h1{margin:0;font-family:var(--disp);font-size:clamp(40px,5.2vw,72px);line-height:1;letter-spacing:-.03em;font-weight:800;text-wrap:balance}
 .lede{margin:0;max-width:520px;font-size:18px;line-height:1.5;color:var(--muted)}
-.choices{display:flex;flex-direction:column;gap:14px;margin-top:8px}
+.choices{display:flex;flex-direction:column;gap:24px;margin-top:8px}
 .choice{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:96px;box-sizing:border-box;padding:18px 24px;border-radius:6px;transition:transform .22s ease,box-shadow .22s ease}
 .choice:hover,.choice:focus-visible{transform:translateY(-4px);box-shadow:0 28px 50px -28px rgba(10,26,51,.65)}
 .choice.rag{background:var(--blue);color:var(--white)}
-.choice.agent{background:var(--coral);color:var(--ink)}
-.choice small{display:block;font-family:var(--mono);font-size:11.5px;letter-spacing:.12em}
+.choice.agent{background:#C93A17;color:var(--white)}
+.choice small{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.12em}
 .choice strong{display:block;margin:6px 0 4px;font-family:var(--disp);font-size:30px;line-height:1.05;letter-spacing:-.02em;font-weight:800}
 .choice span.sub{display:block;font-size:15px;line-height:1.4}
 .choice .arrow{flex:none;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;font-size:22px;transition:transform .22s ease}
 .choice.rag .arrow{background:var(--white);color:var(--ink)}
-.choice.agent .arrow{background:var(--ink);color:var(--white)}
+.choice.agent .arrow{background:var(--white);color:var(--ink)}
 .choice:hover .arrow{transform:translateX(4px)}
 .stage{position:relative;flex:1.2 1 460px;min-width:0;min-height:420px}
 .stage::before{content:"";position:absolute;inset:6% 4%;border-radius:50%;background:radial-gradient(circle,rgba(255,210,63,.55) 0,rgba(79,184,255,.28) 48%,rgba(79,184,255,0) 70%);pointer-events:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
-.legend{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;z-index:2}
-.legend span{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(255,255,255,.88);border:1px solid rgba(10,26,51,.14);border-radius:999px;font-family:var(--mono);font-size:12px;color:var(--ink)}
-.legend i{display:block;width:10px;height:10px;border-radius:50%}
+.legend{position:absolute;left:0;right:0;bottom:12%;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 28px;z-index:2}
+.legend span{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:13px;color:var(--ink)}
+.legend i{display:block;width:12px;height:12px}
 .nogl #gl{display:none}
 .nogl .fallback{display:block}
 .fallback{display:none;position:absolute;left:50%;top:46%;width:min(60%,340px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:conic-gradient(var(--blue),var(--sky),var(--sun),var(--coral),var(--blue))}
-footer.wrap{padding:6px 0 22px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+footer.wrap{padding:6px 0 32px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;font-family:var(--mono);font-size:13px;color:var(--muted)}
 @media (max-width:900px){
   header.wrap{padding-top:16px;gap:10px}
   nav{width:100%;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
@@ -75,15 +75,15 @@ footer.wrap{padding:6px 0 22px;display:flex;flex-wrap:wrap;justify-content:space
   main.wrap{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:8px 0 8px}
   .stage{order:-1;flex:0 0 auto;min-height:0;height:min(34vh,300px)}
   .legend{display:none}
-  .copy{flex:0 0 auto;justify-content:flex-start;gap:10px}
+  .copy{flex:0 0 auto;gap:10px;padding-top:0}
   h1{font-size:clamp(32px,9vw,46px)}
-  .lede{font-size:16px}
-  .choices{gap:10px;margin-top:4px}
+  .lede{font-size:15px}
+  .choices{gap:16px;margin-top:4px}
   .choice{min-height:80px;padding:14px 18px}
-  .choice strong{font-size:23px;margin:4px 0 2px}
+  .choice strong{font-size:22px;margin:4px 0 2px}
   .choice .arrow{width:44px;height:44px}
   footer.wrap span:last-child{display:none}
-  footer.wrap{padding-bottom:14px}
+  footer.wrap{padding-bottom:24px}
 }
 @media (max-width:600px){
   .lede{display:none}
@@ -95,7 +95,7 @@ footer.wrap{padding:6px 0 22px;display:flex;flex-wrap:wrap;justify-content:space
 main.page{display:block;padding:36px 0 56px}
 .page h1{font-size:clamp(34px,4.6vw,60px);max-width:18ch}
 .page h2{margin:56px 0 6px;font-family:var(--disp);font-size:30px;line-height:1.1;letter-spacing:-.02em;font-weight:800}
-.page p{max-width:66ch;margin:12px 0 0;font-size:17px;line-height:1.5;color:var(--muted)}
+.page p{max-width:66ch;margin:12px 0 0;font-size:16px;line-height:1.5;color:var(--muted)}
 .page p.warn{padding:14px 18px;border-radius:6px;background:var(--sun);color:var(--ink);font-weight:500}
 .verdict{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;margin-top:32px}
 .lead{padding:28px;border-radius:6px;background:var(--blue);color:var(--white);display:flex;flex-direction:column;justify-content:space-between;gap:24px}
@@ -128,7 +128,7 @@ select:focus-visible,summary:focus-visible,button:focus-visible{outline:3px soli
 .q summary::-webkit-details-marker{display:none}
 .q summary:hover{background:#EEF5FF}
 .marks{display:flex;flex-wrap:wrap;gap:6px}
-.marks span{padding:4px 10px;border-radius:4px;background:#DCE8F6;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.marks span{padding:4px 10px;border-radius:4px;background:#DCE8F6;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 .marks .bad{background:#FFD9CF;color:#7A1804}
 .detail{padding:4px 24px 24px}
 .detail p{font-size:16px;margin:0 0 16px}
@@ -149,7 +149,7 @@ select:focus-visible,summary:focus-visible,button:focus-visible{outline:3px soli
   .q summary{grid-template-columns:minmax(0,1fr);padding:12px 16px}
   .detail{padding:4px 16px 20px}
   .metric,.ranks,.lead{padding:20px 16px}
-  .bar{grid-template-columns:58px minmax(0,1fr) 36px 78px;gap:8px;font-size:14px}
+  .bar{grid-template-columns:58px minmax(0,1fr) 36px 78px;gap:8px;font-size:13px}
   .run{grid-template-columns:minmax(0,1fr)}
 }
 /* Sidebar: every view but home, on wide screens. Narrow screens keep the top bar. */
@@ -167,7 +167,7 @@ select:focus-visible,summary:focus-visible,button:focus-visible{outline:3px soli
 .btn:disabled{opacity:.5;cursor:default}
 .answer{margin-top:20px;padding:24px;border-radius:6px;background:var(--white);border-top:4px solid var(--blue)}
 .answer p{margin:0;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
-.answer small{display:block;margin-top:10px;font-size:14px;color:var(--muted)}
+.answer small{display:block;margin-top:10px;font-size:15px;color:var(--muted)}
 .detail p.text{white-space:pre-wrap;overflow-wrap:anywhere}
 
 summary.src{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
@@ -219,6 +219,7 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <a href="#agentscores" data-for="agent">Scores</a>
 <a href="#agentcases" data-for="agent">Cases</a>
 <a href="#agentplay" hidden>Playground</a>
+<a href="#agentjudge" data-for="agent">Judge test</a>
 <a href="#agentruns" data-for="agent">Past runs</a>
 </nav>
 </header>
@@ -240,8 +241,8 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </div>
 </div>
 
-<div class="stage" id="stage" role="img" aria-label="A 3D scoring skyline: blue pillars for RAG metrics and coral pillars for agent metrics rise as a yellow scanner beam sweeps across the platform">
-<canvas id="gl"></canvas>
+<div class="stage" id="stage">
+<canvas id="gl" role="img" aria-label="A 3D scoring skyline: blue pillars for RAG metrics and coral pillars for agent metrics rise as a yellow scanner beam sweeps across the platform"></canvas>
 <div class="fallback"></div>
 <div class="legend">
 <span><i style="background:var(--blue)"></i><b id="legend-rag">RAG metric scores</b></span>
@@ -284,7 +285,7 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 
 <main class="wrap page" data-view="agentplay" hidden>
 <h1 tabindex="-1">Talk to the agent</h1>
-<p>You play the customer. Each message makes several Gemini calls from the agent's quota, and no real refund is sent. The purchases are free to read.</p>
+<p>You play the customer. Each message makes several Gemini calls from the agent's quota. The refund rules are enforced in code, a purchase is refunded once per conversation, and no real refund is sent or recorded.</p>
 <form id="talk" class="play">
 <div class="tools">
 <label for="talk-today">The agent's date for today</label><input id="talk-today" type="date" required>
@@ -824,7 +825,7 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
     tool_correctness: ['Tool correctness', 'Were the expected tools called? Extra tools are not marked down here. The refund checks catch a forbidden refund.'],
     answer_correctness: ['Answer correctness', 'Does the answer agree with the expected one?']
   };
-  var agentRuns, agentShown, agentFilter = 'all';
+  var agentRuns, judgeTests = [], agentShown, agentFilter = 'all';
 
   function metricName(key) { return AGENT_METRICS[key] ? AGENT_METRICS[key][0] : key.replace(/_/g, ' '); }
   function when(run) {
@@ -841,19 +842,36 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
     return 'Agent: ' + model(run.agent_model) + '. ' + (run.judge_model ? 'Judge: ' + model(run.judge_model) + '.' : 'No AI judge was used.');
   }
 
+  // A repeated run saves every attempt. A case passes only if all of its attempts did.
+  function tally(run) {
+    var cases = run.every_time;
+    if (!cases) return { passed: run.checks_passed, all: run.cases, size: count(run.cases, 'case', 'cases') };
+    var times = Math.max.apply(null, cases.map(function (c) { return c.runs; }));
+    return { passed: cases.filter(function (c) { return c.passed === c.runs; }).length, all: cases.length,
+      size: count(cases.length, 'case', 'cases') + ' x ' + times };
+  }
+
   function agentOverview(run) {
     var wrong = run.runs.filter(function (c) { return c.problems.length; });
     // A case where the agent crashed or hit a limit says nothing about its refunds.
     var bad = wrong.filter(function (c) { return !c.error; }).length, unrun = wrong.length - bad;
+    var repeats = run.every_time, total = tally(run);
+    if (repeats) {
+      bad = repeats.filter(function (c) { return c.runs - c.passed > c.not_run; }).length;
+      unrun = repeats.filter(function (c) { return c.not_run && c.passed + c.not_run === c.runs; }).length;
+    }
     var keys = Object.keys(run.metrics);
-    var lead = el('div', 'lead' + (wrong.length ? ' open' : ''), [el('div', '', el('strong', '', run.checks_passed + '/' + run.cases)),
-      el('span', '', 'cases passed the refund checks: the right ticket, or none, and the right amount in the answer. These checks use no AI judge.')]);
+    var lead = el('div', 'lead' + (wrong.length ? ' open' : ''), [el('div', '', el('strong', '', total.passed + '/' + total.all)),
+      el('span', '', (repeats ? 'cases passed the refund checks every time they ran' : 'cases passed the refund checks') +
+        ': the right ticket, or none, and the right amount in the answer. These checks use no AI judge.')]);
     var parts = [el('div', 'verdict', [lead, el('div', 'ranks', keys.length ? keys.map(function (k) {
       var m = run.metrics[k];
       return el('div', 'rank', [el('b', '', metricName(k)), el('span', 'n', m.scored ? m.passed + ' of ' + m.scored + ' pass' : 'Not scored'),
         track(m.scored ? m.passed / m.scored : 0, COLOURS[1])]);
     }) : [el('p', '', 'This run used the refund checks only, so it has no AI scores.')])])];
-    if (wrong.length) parts.push(el('h2', '', 'What went wrong'), el('div', 'qs', wrong.map(function (c) { return agentCase(run, c); })));
+    if (wrong.length) parts.push(el('h2', '', 'What went wrong'),
+      el('p', '', 'The checks judge the tickets the agent asked for. Its tools now also refuse late, repeated and unknown purchases in code, so a wrong request need not mean money went out.'),
+      el('div', 'qs', wrong.map(function (c) { return agentCase(run, c); })));
     return {
       title: [bad && 'The agent got ' + count(bad, 'refund case', 'refund cases') + ' wrong', unrun && count(unrun, 'case', 'cases') + ' did not run'].filter(Boolean).join(', ') || 'The agent handled every refund correctly',
       note: runLine(run) + ' Purchases are judged as if today were ' + run.reference_date + '.',
@@ -887,6 +905,10 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
     var keys = Object.keys(c.scores), scored = keys.filter(function (k) { return c.scores[k].passed !== null; });
     var passed = scored.filter(function (k) { return c.scores[k].passed; }).length;
     var marks = [el('span', c.problems.length ? 'bad' : '', c.error ? 'Did not run' : c.problems.length ? 'Refund wrong' : 'Refund right')];
+    if (run.every_time) {
+      var same = run.runs.filter(function (o) { return o.input === c.input; });
+      marks.unshift(el('span', '', 'Run ' + (same.indexOf(c) + 1) + ' of ' + same.length));
+    }
     if (scored.length) marks.push(el('span', passed < scored.length ? 'bad' : '', passed + '/' + scored.length + ' metrics'));
     var tools = c.tools_called.map(function (t) {
       var args = Object.keys(t.args || {}).map(function (k) { return k + ': ' + argument(t.args[k]); }).join('; ');
@@ -950,7 +972,7 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
         (sizes ? ' The runs do not all have the same number of cases, so compare them with care.' : ''),
       parts: [el('div', 'scroll', el('table', '', [
         el('thead', '', el('tr', '', [el('th', '', 'Check')].concat(agentRuns.map(function (r) { return el('th', '', when(r)); })))),
-        el('tbody', '', [row('Refund checks passed', function (r) { return [r.checks_passed + '/' + r.cases, r.checks_passed < r.cases]; })].concat(keys.map(function (k) {
+        el('tbody', '', [row('Refund checks passed', function (r) { var t = tally(r); return [t.passed + '/' + t.all + (r.every_time ? ' every time' : ''), t.passed < t.all]; })].concat(keys.map(function (k) {
           return row(metricName(k), function (r) {
             var m = r.metrics[k];
             return m && m.scored ? [num(m.average), m.average < threshold(r, k)] : ['Not scored', false];
@@ -959,17 +981,43 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
           var open = el('button', 'btn', 'Open results');
           open.type = 'button';
           open.addEventListener('click', function () { openAgentRun(r); location.hash = 'agent'; });
-          return el('section', 'run', [el('div', '', [el('h2', '', when(r)), el('p', '', r.checks_passed + ' of ' + r.cases + ' cases passed the refund checks. ' + runLine(r))]), open]);
+          return el('section', 'run', [el('div', '', [el('h2', '', when(r)), el('p', '', tally(r).passed + ' of ' + tally(r).all + ' cases passed the refund checks' + (r.every_time ? ' every time' : '') + '. ' + runLine(r))]), open]);
         }))
     };
   }
 
-  var AGENT_TABS = { agent: agentOverview, agentscores: agentScores, agentcases: agentCases, agentruns: agentHistory };
+  // The judge is given answers that are wrong on purpose. This is how often it noticed.
+  function agentJudge() {
+    var test = judgeTests[0];
+    if (!test) return {
+      title: 'The judge has not been tested yet',
+      note: 'Run "uv run python evaluations/judge_test.py" in the AI Agent Eval System folder, then reload this page. It makes about 20 model calls.',
+      parts: []
+    };
+    var through = test.wrong_let_through, rejected = test.right_rejected, missed = test.not_run;
+    var day = test.id.match(/(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)/);
+    return {
+      title: [through && 'The judge let ' + count(through, 'wrong answer', 'wrong answers') + ' through',
+        rejected && 'The judge rejected ' + count(rejected, 'right answer', 'right answers'),
+        missed && count(missed, 'case', 'cases') + ' did not run'].filter(Boolean).join(', ') || 'The judge got every case right',
+      note: 'The judge was given answers that are wrong on purpose, and some right ones. Judge: ' + model(test.judge_model) + '.' +
+        (day ? ' Tested ' + when({ created: day[1] + '-' + day[2] + '-' + day[3] + 'T' + day[4] + ':' + day[5] }) + '.' : ''),
+      parts: [el('div', 'qs', test.cases.map(function (c) {
+        var ran = c.passed !== null;
+        return el('details', 'q', [el('summary', '', [el('span', '', c['case'] + ' (' + metricName(c.metric).toLowerCase() + ')'),
+          el('div', 'marks', [el('span', '', c.right ? 'Right answer' : 'Wrong answer'),
+            el('span', ran && c.passed === c.right ? '' : 'bad', !ran ? 'Did not run' : c.passed ? 'Judge passed it' : 'Judge failed it')])]),
+          el('div', 'detail', [el('p', 'text', c.error || c.reason || 'The judge gave no reason.')])]);
+      }))]
+    };
+  }
+
+  var AGENT_TABS = { agent: agentOverview, agentscores: agentScores, agentcases: agentCases, agentjudge: agentJudge, agentruns: agentHistory };
 
   function drawAgent(tab) {
     if (agentRuns === undefined) return;
     var body = $('agent-body');
-    if (!agentRuns.length) {
+    if (!agentRuns.length && tab !== 'agentjudge') {
       $('agent-title').textContent = 'No results yet';
       $('agent-note').textContent = 'Run "uv run python evaluations/eval_all.py" in the AI Agent Eval System folder, then reload this page.';
       body.replaceChildren();
@@ -979,10 +1027,10 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
     $('agent-title').textContent = view.title;
     $('agent-note').textContent = view.note;
     var tools = [];
-    if (tab !== 'agentruns' && agentRuns.length > 1) {
+    if (tab !== 'agentruns' && tab !== 'agentjudge' && agentRuns.length > 1) {
       var pick = el('select'), lab = el('label', '', 'Run');
       pick.id = lab.htmlFor = 'agent-run';
-      agentRuns.forEach(function (r) { option(pick, r.id, when(r) + ', ' + count(r.cases, 'case', 'cases')); });
+      agentRuns.forEach(function (r) { option(pick, r.id, when(r) + ', ' + tally(r).size); });
       pick.value = agentShown.id;
       pick.addEventListener('change', function () {
         openAgentRun(agentRuns[pick.selectedIndex]);
@@ -1164,6 +1212,7 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 
   load('api/agent').then(function (data) {
     agentRuns = data.runs;
+    judgeTests = data.judge_tests || [];
     openAgentRun(agentRuns[0]);
     var latest = agentRuns.find(agentScored);
     if (latest && window.showScores) {

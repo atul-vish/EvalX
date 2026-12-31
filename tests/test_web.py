@@ -178,6 +178,10 @@ def test_agent_runs_are_newest_first_and_skip_a_half_written_file(tmp_path):
 
     assert [r["cases"] for r in evalx_web.load_agent_runs(tmp_path)] == [20, 7]
 
+    (tmp_path / "results" / "judge_test_20261231_1.json").write_text('{"not_run": 0}', "utf-8")
+    assert [r["not_run"] for r in evalx_web.load_agent_runs(tmp_path, "judge_test")] == [0]
+    assert len(evalx_web.load_agent_runs(tmp_path)) == 2
+
 
 def test_the_real_system_folders_are_connected():
     found = [p.root.name for p in evalx_web.find_projects(evalx_web.RAG_SYSTEM)]
@@ -193,7 +197,8 @@ def test_server_only_gives_the_page_and_the_results(project):
     try:
         assert b"EvalX" in urllib.request.urlopen(base + "/").read()
         assert json.load(urllib.request.urlopen(base + "/api/runs")) == {"runs": []}
-        assert json.load(urllib.request.urlopen(base + "/api/agent")) == {"runs": []}
+        agent = json.load(urllib.request.urlopen(base + "/api/agent"))
+        assert agent == {"runs": [], "judge_tests": []}
         for path in ("/.env", "/../.env", "/evalx.toml"):
             with pytest.raises(urllib.error.HTTPError, match="404"):
                 urllib.request.urlopen(base + path)

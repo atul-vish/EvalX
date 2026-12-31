@@ -211,10 +211,10 @@ def load_runs(project):
     return runs
 
 
-def load_agent_runs(agent_system):
-    """Every saved agent evaluation, newest first, as eval_all.py wrote it."""
+def load_agent_runs(agent_system, kind="agent_eval"):
+    """Every saved agent evaluation (or judge_test), newest first, as it was written."""
     runs = []
-    for path in sorted(agent_system.glob("results/agent_eval_*.json"), reverse=True):
+    for path in sorted(agent_system.glob(f"results/{kind}_*.json"), reverse=True):
         try:
             runs.append({"id": path.stem, **json.loads(path.read_text("utf-8"))})
         except json.JSONDecodeError:
@@ -362,7 +362,12 @@ class Handler(BaseHTTPRequestHandler):
                 {"datasets": [{"name": n, "roles": r} for n, (_, r) in offered.items()]}
             )
         elif path == "/api/agent":
-            self.reply_json({"runs": load_agent_runs(self.agent_system)})
+            self.reply_json(
+                {
+                    "runs": load_agent_runs(self.agent_system),
+                    "judge_tests": load_agent_runs(self.agent_system, "judge_test"),
+                }
+            )
         elif path == "/api/agent-playground":
             self.reply_json(agent_playground(self.agent_system))
         else:
