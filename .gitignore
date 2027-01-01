@@ -23,3 +23,25 @@ delete/
 **/datasets/company_policy/
 **/tests/test_company.py
 **/tests/test_metrics.py
+
+# Tool settings and caches
+/.claude/
+.pytest_cache/
+.ruff_cache/
+
+# Drafts and internal notes
+/docs/
+/AI Agent Eval System/docs/PRD.md
+/AI Agent Eval System/docs/PRODUCTION_PLAN.md
+
+# Agent folder: screenshots, practice scripts and leftover setup files
+/AI Agent Eval System/screenshots/
+/AI Agent Eval System/understanding_metrics/
+/AI Agent Eval System/src/
+/AI Agent Eval System/.python-version
+/AI Agent Eval System/uv.lock
+/AI Agent Eval System/tests/tests.yml
+
+# Unfinished penguin results. Remove these two lines to publish them once scored
+/RAG Eval System/datasets/penguin/reruns/
+/RAG Eval System/datasets/penguin/reruns_44_questions/
